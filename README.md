@@ -62,6 +62,14 @@ git config core.hooksPath .githooks
 
 Un message de commit suit [Conventional Commits](https://www.conventionalcommits.org/fr/), en français, avec la portée `generator` (le code qui fabrique une ROM), `theme` (l'édition Family Fraud) ou aucune : `feat(generator): accents dans les réponses`.
 
+Les tests n'ont pas besoin du jeu : ils travaillent sur des données fabriquées pour eux. [uv](https://docs.astral.sh/uv/) installe pytest et coverage aux versions du verrou `uv.lock` :
+
+```bash
+uv run --locked coverage run -m pytest && uv run --locked coverage report
+```
+
+`selftest`, plus haut, reste la vérification de l'aller-retour complet sur le vrai jeu.
+
 Les conventions du dépôt sont décidées dans `docs/adr/engineering/` ; `AGENTS.md` en donne le résumé.
 
 ## Licence

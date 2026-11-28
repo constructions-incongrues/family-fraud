@@ -1,0 +1,28 @@
+[project]
+name = "family-fraud"
+version = "0.1.0"
+description = "Générateur qui transforme une copie de Family Feud (SNES, 1993) en version personnalisée"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest", "coverage"]
+
+[tool.uv]
+package = false
+exclude-newer = "3 days"
+
+[tool.pytest.ini_options]
+pythonpath = ["spike"]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+# ponytail: first tranche of ADR-0007, the four codecs only. familyfraud.py and ffstate.py are not
+# measured yet (ticket 4 stays open); add them here when their tests exist.
+include = ["spike/ffcodec.py", "spike/ffpack.py", "spike/ffmusic.py", "spike/ffsound.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+exclude_also = ["if __name__ == .__main__.:"]
