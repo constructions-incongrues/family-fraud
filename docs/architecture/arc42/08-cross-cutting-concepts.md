@@ -1,0 +1,32 @@
+# 8. Concepts transversaux
+
+## Adresses du jeu
+
+Chaque élément vit à une adresse fixe de la ROM (LoROM : décalage = banque × 0x8000 + adresse − 0x8000). Les constantes portent leur adresse en nom et en commentaire, en tête de leur section ou de leur module.
+
+## La place de l'original
+
+Un élément remplacé retourne dans la zone qu'occupait l'original. Chaque `patch_*` vérifie qu'il tient et, sinon, s'arrête en disant de combien il dépasse. Les zones vides que le jeu laisse (octets `FF`) servent de réserve là où c'est sûr.
+
+## Accents
+
+Les capitales accentuées des questions sont dessinées dans la police du jeu, à la place de signes que les questions n'emploient pas (`É` → `#`, `È` → `(`, etc.). Les réponses se tapent sur un clavier A-Z et perdent leurs accents.
+
+## Minuscules dans les questions
+
+Le jeu marque une minuscule par un jeton SHIFT (le caractère suivant) ou LOCK (jusqu'au prochain LOCK). Le jeton de fin d'entrée n'est jamais employé en minuscule : le décodeur du jeu s'arrête dessus.
+
+## Images
+
+Une image de thème est réduite à la taille de l'élément, puis réduite à ses couleurs : le fond est la transparence du PNG ou, à défaut, la couleur du coin supérieur gauche.
+
+```mermaid
+flowchart LR
+  png[PNG du thème] --> grille[grille de caractères] --> motifs[motifs 2 ou 4 bits par pixel] --> place{tient dans<br/>la place ?}
+  place -- oui --> rom[(ROM)]
+  place -- non --> arret[arrêt : motifs en trop]
+```
+
+## Erreurs
+
+Une erreur de thème sort sur une ligne qui nomme le fichier et la clé, avant toute écriture. Une erreur de place sort avec le nom de l'élément et le dépassement.
