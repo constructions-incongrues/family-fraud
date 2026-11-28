@@ -3,7 +3,7 @@
 ```mermaid
 flowchart LR
   auteur([Auteur d'un thème]) -- écrit --> theme[(Dossier de thème<br/>theme.json, PNG, MIDI, WAV)]
-  rom[(Sa copie du jeu<br/>Family Feud USA .sfc)] --> ff[Family Fraud<br/>spike/familyfraud.py]
+  rom[(Sa copie du jeu<br/>Family Feud USA .sfc)] --> ff[Family Fraud<br/>generator/familyfraud.py]
   theme --> ff
   ff -- build --> out[(ROM personnalisée .sfc)]
   ff -- extract --> theme
