@@ -481,8 +481,8 @@ def test_build_applies_a_small_theme(tmp_path):
         "name": "essai", "questions": {"main": QUESTIONS}, "family_names": NAMES[::-1],
         "texts": {"0x01000": "APPUYEZ"}, "settings": {"answer_seconds": 30, "bullseye_round": False},
         "music": {"0": "C4 E4 G4"}, "instruments": [[1] + [0] * 7] * S.N_INSTRUMENTS}))
-    G.build(str(d), game, str(tmp_path / "out.sfc"))
-    out = G.load(str(tmp_path / "out.sfc"))
+    G.build(str(d), game, str(tmp_path / "build" / "out.sfc"))                  # build/ is made if missing
+    out = G.load(str(tmp_path / "build" / "out.sfc"))
     assert G.extract_names(out) == NAMES[::-1] and out[0x1000:0x1007] == b"APPUYEZ" and out[G.TIMER_SITES[0]] == 31
     assert F.decode(out, F.entry_offset(out, "B", 0))[0] == G.question_text(QUESTIONS[0])   # no Fast Money: main reused
     assert F.fix_checksum(out) == out
