@@ -971,6 +971,7 @@ def build(theme_dir, rom_path, out_path):
     for s, _ in M.songs(rom): M.parse_song(rom, s)
     for series in 'AB':
         for i in range(SERIES[series][1]): assert F.ENTRY.match(F.decode(rom, F.entry_offset(rom, series, i))[0])
+    os.makedirs(os.path.dirname(out_path) or '.', exist_ok=True)   # build/ does not exist in a fresh clone
     open(out_path, 'wb').write(rom)
     print('%s: %s -> %s' % (theme.get('name', theme_dir), ', '.join(done), out_path))
 
