@@ -1,0 +1,15 @@
+# Le jeu d'origine et tout ce qui en sort : jamais dans le dépôt.
+*.sfc
+*.smc
+*.srm
+*.bst
+build/
+themes/original/
+
+# Notes de travail privées
+.nanopm/
+.claude/
+CONTEXT.md
+
+__pycache__/
+.DS_Store

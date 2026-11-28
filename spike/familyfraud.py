@@ -1,0 +1,948 @@
+"""Family Fraud generator: turn the original Family Feud SNES ROM into a themed one, and back into editable files.
+
+  familyfraud.py extract  ORIGINAL.sfc THEME_DIR       write the ROM's questions, texts, music and screens as editable files
+  familyfraud.py build    THEME_DIR ORIGINAL.sfc OUT.sfc
+  familyfraud.py selftest ORIGINAL.sfc                 extract, rebuild, compare
+
+THEME_DIR/theme.json (every key optional; a value may be inline data or the name of a JSON file beside it):
+  "questions": {"main": [...], "fast_money": [...]}  each {"q": "CITEZ ...", "answers": [["RAT", 40], ["GOELAND/MOUETTE", 10]]}
+               "/" separates accepted variants; up to 1536 and 512 questions, fewer are repeated. Questions may use
+               É È Ê À Ç Ù Â Î Ô Û (other accents and all accents in answers are dropped)
+               (the original lists fast-money answers alphabetically rather than by points; unsorted is untested)
+  "settings":  {"answer_seconds": 45, "main_theme": true, "think_music": true, "timer": true, "bullseye_round": true}
+               time allowed to type an answer, and the option menu's starting positions
+  "family_names": ["DUPONT", ...]   the eight names the computer's family can take; 49 letters in all, ten per name
+  "texts":     {"0x04c8a": "NEW TEXT"}   interface text by ROM offset (see an extracted texts.json); same length or shorter
+  "screens":   {"studio": "screens/studio.png"}   a background layer as a 256x256 picture (studio, options, question,
+               family); edit an extracted one. Only the cells you change are redrawn, with the layer's existing colours.
+  "palettes":  "palettes.json"   the colours, 16 per row as "#rrggbb", grouped by screen (see an extracted one)
+  "tiles":     {"font_game": "tiles/font_game.png"}   tile sheets for what has no fixed picture: game_tiles_1 and _2
+               (answer board, big letters, families drawn as background), question_frames, title_coin, the three
+               fonts, the four family line-ups, the host. Sheets mixing several palettes show approximate colours.
+  "sign":  "sign.png"   second word of the studio sign, shrunk to 32x8; anything not background is ink
+  "logo":  "logo.png"   face-on lettering of the spinning title coin, shrunk to 119x66; dark = shadow, light = ink
+               PNG background = its transparent pixels, or failing that the top-left pixel's colour. A .txt character grid
+               also works (sign: . # +   logo: . o + #).
+  "contestants": ["left.png", "right.png"]   the family answering on the left and the one on the right, beside
+               the question; each shrunk to 32x64 with its own 15 colours; one name = same picture on both sides
+  "sounds":    {"3": "sounds/03.wav"}   an instrument's recording as a mono WAV; keep the original's pitch and
+               32 kHz rate. The 23 recordings share about 46 KB (a few tenths of a second each).
+  "instruments": "instruments.json"   the 58 instruments: which recording each uses, plus settings not yet decoded
+  "music": {"13": "tune.mid", "14": "C4 D4 E4:2 R G4:.5"}   song number -> a MIDI file, or a one-voice melody
+               (NOTE[:quarters], R = rest). An extracted MIDI goes back track for track; any other MIDI has its
+               voices spread over the song's instruments, highest first, drums ignored.
+"""
+import json, os, statistics, struct, sys, zlib
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ffcodec as F
+import ffmusic as M
+
+# ---------------------------------------------------------------- questions
+B_THR = 0x4A59                                        # operand of "cmp #$01E6": second-series index -> bank 5 or 6
+SERIES = {'A': (F.TAB_A, F.N_A, 0x40000, 8), 'B': (F.TAB_B, F.N_B, 0x28000, 5)}   # table, slots, data start, first bank
+
+def series_end(orig, series):
+    """where the original data of a series stops: the room a rebuilt series may use"""
+    return max(F.decode(orig, F.entry_offset(orig, series, i))[1] for i in range(SERIES[series][1]))
+
+# Accented capitals live in the game font in place of punctuation the questions never use. Answers are typed on
+# an A-Z keyboard and shown in another font, so they lose their accents.
+ACCENTS = {'É': '#', 'È': '(', 'Ê': ')', 'À': '+', 'Ç': '/', 'Ù': ';', 'Â': '=', 'Î': '[', 'Ô': ']', 'Û': '^'}
+UNACCENT = dict(zip('ÉÈÊËÀÂÄÇÎÏÔÖÙÛÜŸ', 'EEEEAAACIIOOUUUY')); UNACCENT.update({'Œ': 'OE', 'Æ': 'AE'})
+
+def question_text(q):
+    """{'q': ..., 'answers': [[text, points], ...]} -> the game's one-line form. '/' separates accepted variants;
+    a lower-case letter is kept only with "keep_case" (the original marks some answer letters this way)."""
+    up = lambda s: ''.join(c if c.islower() and q.get('keep_case') else c.upper() for c in s)
+    plain = lambda s: ''.join(UNACCENT.get(c, c) for c in s)
+    question = ''.join(ACCENTS.get(c) or UNACCENT.get(c, c) for c in up(q['q']))
+    return question + ''.join('%%%d@%s' % (pts, plain(up(a)).replace('/', '\\')) for a, pts in q['answers'])
+
+def question_dict(text):
+    q, *answers = text.split('%')
+    back = {v: k for k, v in ACCENTS.items()}
+    if any(c in back for c in q): q = ''.join(back.get(c, c) for c in q)
+    out = {'q': q, 'answers': [[a.partition('@')[2].replace('\\', '/'), int(a.partition('@')[0])] for a in answers]}
+    if any(c.islower() for c in text): out['keep_case'] = True
+    return out
+
+FONT_GAME = 0x35C44                                    # 2bpp, tile = character code - 0x20
+
+def patch_accent_glyphs(rom):
+    """draw each accented capital from its plain letter: the letter squeezed to six rows under a two-row accent
+    (or, for the cedilla, six rows above it)"""
+    def get(ch):
+        b = rom[FONT_GAME + (ord(ch) - 0x20) * 16:][:16]
+        return [[((b[y*2] >> (7-x)) & 1) | (((b[y*2+1] >> (7-x)) & 1) << 1) for x in range(8)] for y in range(8)]
+    marks = {'acute': [(5, 0), (4, 1)], 'grave': [(3, 0), (4, 1)], 'circumflex': [(4, 0), (3, 1), (5, 1)], 'cedilla': [(4, 6), (3, 7)]}
+    kinds = {'É': 'acute', 'È': 'grave', 'À': 'grave', 'Ù': 'grave', 'Ç': 'cedilla'}
+    for ch, slot in ACCENTS.items():
+        base = get(UNACCENT[ch]); kind = kinds.get(ch, 'circumflex')
+        ink = max(set(v for r in base for v in r if v), key=[v for r in base for v in r].count)
+        if kind == 'cedilla': g = [base[y] for y in (0, 1, 2, 4, 5, 6)] + [[0] * 8, [0] * 8]
+        else: g = [[0] * 8, [0] * 8] + [base[y] for y in (0, 2, 3, 4, 6, 7)]
+        for x, y in marks[kind]: g[y][x] = ink
+        b = bytearray(16)
+        for y in range(8):
+            for x in range(8):
+                if g[y][x] & 1: b[y*2] |= 0x80 >> x
+                if g[y][x] & 2: b[y*2+1] |= 0x80 >> x
+        at = FONT_GAME + (ord(slot) - 0x20) * 16; rom[at:at+16] = b
+
+def fit_token_table(rom, orig, texts):
+    """keep the game's own letter table when it can spell everything; otherwise write one fitted to the theme"""
+    try:
+        for s in texts: F.encode(orig, s)
+        return False
+    except ValueError:
+        F.write_tables(rom, F.best_tokens(texts)); return True
+
+def patch_questions(rom, orig, questions, series='A'):
+    """Lay the questions out back to back from the start of the series' area. The game finds an entry's bank
+    from its slot number alone, so slots past the last question cycle through the entries of the last bank used."""
+    tab, slots, start, bank0 = SERIES[series]; limit = series_end(orig, series)
+    questions = questions[:slots]; pos, where = start, []
+    for q in questions:
+        text = question_text(q)
+        assert F.ENTRY.match(text), 'bad question: %s' % text
+        enc = F.encode(bytes(rom), text); where.append(pos)
+        assert pos + len(enc) <= limit, 'too many questions: series %s is full at question %d' % (series, len(where))
+        rom[pos:pos+len(enc)] = enc; pos += len(enc)
+    bank = lambda a: (a - start) // 0x8000
+    tail = [a for a in where if bank(a) == bank(where[-1])]
+    where += [tail[i % len(tail)] for i in range(slots - len(where))]
+    for i, a in enumerate(where): struct.pack_into('<H', rom, tab + 2*i, a & 0x7FFF)
+    firsts = [next((i for i, a in enumerate(where) if bank(a) >= k), 0xFFFF) for k in (1, 2, 3)]
+    if series == 'A': struct.pack_into('<3H', rom, F.BANK_THR, *firsts)
+    else:
+        assert orig[B_THR-1:B_THR+2] == b'\xc9\xe6\x01', 'second-series bank test not where expected'
+        struct.pack_into('<H', rom, B_THR, firsts[0])
+
+def extract_questions(orig):
+    return {name: [question_dict(F.decode(orig, F.entry_offset(orig, s, i))[0]) for i in range(SERIES[s][1])]
+            for name, s in (('main', 'A'), ('fast_money', 'B'))}
+
+# ---------------------------------------------------------------- interface texts
+import re
+TEXT = re.compile(rb"[A-Z0-9 ,.'!?*:<>_\-]{5,}")
+
+def find_texts(orig):
+    """plain-text runs in the program bank: menus, messages, credits. {offset: text}"""
+    out = {}
+    for m in TEXT.finditer(orig, 0, 0x8000):
+        s = m.group().decode()
+        if NAMES_PTR <= m.start() < NAMES_END: continue    # the family names have their own key
+        if sum(c.isalpha() for c in s) >= 4 and len(set(s.strip())) >= 4 and s.strip() == s.strip('-_<>*:'):
+            out[m.start()] = s
+    return out
+
+NAMES, NAMES_END, NAMES_PTR = 0x2FA1, 0x2FDA, 0x2F91      # eight computer family names, NUL-terminated, and their pointers
+
+def extract_names(orig):
+    return [orig[0x8000 * 0 + (p & 0x7FFF):].split(b'\0')[0].decode() for p in struct.unpack_from('<8H', orig, NAMES_PTR)]
+
+def patch_names(rom, names):
+    """the eight names share %d characters in all; the game shows about ten per name"""
+    names = [''.join(UNACCENT.get(c, c) for c in n.upper()) for n in names]
+    assert len(names) == 8 and all(n.isalpha() and len(n) <= 10 for n in names), 'eight names of letters only, ten at most'
+    blob = b''; ptrs = []
+    for n in names: ptrs.append(0x8000 | (NAMES + len(blob))); blob += n.encode() + b'\0'
+    assert len(blob) <= NAMES_END - NAMES, 'family names too long together: %d characters, room for %d' % (len(blob) - 8, NAMES_END - NAMES - 8)
+    rom[NAMES:NAMES + len(blob)] = blob; struct.pack_into('<8H', rom, NAMES_PTR, *ptrs)
+
+def patch_texts(rom, orig, texts):
+    """a text may be no longer than the one it replaces; shorter ones are padded with spaces"""
+    known = find_texts(orig)
+    for key, new in texts.items():
+        at = int(key, 16); old = known.get(at); assert old is not None, 'no text at %s' % key
+        new = new.upper()
+        assert len(new) <= len(old), 'text at %s too long: %d characters, room for %d' % (key, len(new), len(old))
+        assert TEXT.fullmatch(new.ljust(5).encode()), 'unsupported characters in %r' % new
+        rom[at:at+len(old)] = new.ljust(len(old)).encode()
+
+# ---------------------------------------------------------------- studio sign (4bpp tiles)
+SIGN, SIGN_COLOURS = 0x60000 + (10*32 + 14) * 32, {'.': 9, '#': 8, '+': 5}
+
+def patch_sign(rom, grid):
+    assert len(grid) == 8 and all(len(r) == 32 for r in grid), 'sign must be 32x8'
+    for t in range(4):
+        b = bytearray(32)
+        for y in range(8):
+            for x in range(8):
+                v = SIGN_COLOURS[grid[y][t*8 + x]]
+                for p in range(4):
+                    if v >> p & 1: b[(p//2)*16 + y*2 + (p & 1)] |= 0x80 >> x
+        rom[SIGN + t*32: SIGN + t*32 + 32] = b
+
+# ---------------------------------------------------------------- title logo lettering (2bpp, 8 frames)
+L_START, L_END, L_FREE_END, L_TILES = 0x5F856, 0x5FD82, 0x60000, 0x38000
+L_ORIGIN = (71, 77)                                   # where logo.txt's top-left sits in the 256x256 frame
+INK, SHADOW, LIGHT = 3, 1, 2
+
+def logo_stream(rom):
+    s = []; i = L_START
+    while len(s) < 8 * 1024:
+        w = struct.unpack_from('<H', rom, i)[0]
+        if w == 0: s += [0] * struct.unpack_from('<H', rom, i + 2)[0]; i += 4
+        else: s.append(w); i += 2
+    assert len(s) == 8 * 1024, 'lettering stream not where expected'
+    return s
+
+def logo_frame(rom, words):
+    px = [[0] * 256 for _ in range(256)]
+    for k, w in enumerate(words):
+        if w:
+            b = rom[L_TILES + (w & 0x3FF)*16: L_TILES + (w & 0x3FF)*16 + 16]
+            for y in range(8):
+                yy = 7 - y if w & 0x8000 else y
+                for x in range(8):
+                    xx = 7 - x if w & 0x4000 else x
+                    px[(k//32)*8 + y][(k % 32)*8 + x] = ((b[yy*2] >> (7-xx)) & 1) | (((b[yy*2+1] >> (7-xx)) & 1) << 1)
+    return px
+
+def bbox(px):
+    ys = [y for y, r in enumerate(px) if any(r)]; xs = [x for r in px for x, v in enumerate(r) if v]
+    return (min(xs), min(ys), max(xs), max(ys)) if ys else None
+
+def side_extents(px):
+    """ink top/bottom measured on the left and right quarter of the bounding box"""
+    x0, y0, x1, y1 = bbox(px); q = max(2, (x1 - x0 + 1) // 4)
+    def ext(a, b):
+        ys = [y for y in range(y0, y1+1) if any(px[y][a:b])]
+        return ys[0], ys[-1]
+    return (x0, x1), ext(x0, x0+q), ext(x1-q+1, x1+1)
+
+def warp(master, mgeo, tgeo):
+    """paint master onto a 256x256 frame so its side extents land on the target's"""
+    (mx0, mx1), (mlt, mlb), (mrt, mrb) = mgeo
+    (tx0, tx1), (tlt, tlb), (trt, trb) = tgeo
+    out = [[0] * 256 for _ in range(256)]
+    tw, mw = tx1 - tx0 + 1, mx1 - mx0 + 1
+    lerp = lambda a, b, t: a + (b - a) * t
+    for X in range(tx0, tx1 + 1):
+        t0, t1 = (X - tx0) / tw, (X + 1 - tx0) / tw
+        ua, ub = mx0 + t0 * mw, mx0 + t1 * mw
+        e = ((t0 + t1) / 2 - 0.125) / 0.75             # 0 at the left-quarter centre, 1 at the right
+        ttop, tbot = lerp(tlt, trt, e), lerp(tlb, trb, e) + 1
+        mtop, mbot = lerp(mlt, mrt, e), lerp(mlb, mrb, e) + 1
+        k = (mbot - mtop) / (tbot - ttop)
+        for Y in range(max(0, int(ttop) - 3), min(256, int(tbot) + 4)):
+            va, vb = mtop + (Y - ttop) * k, mtop + (Y + 1 - ttop) * k
+            cov = [0.0] * 4; tot = 0.0
+            for v in range(int(va), int(vb - 1e-9) + 1):
+                if not 0 <= v < 256: continue
+                wy = min(vb, v + 1) - max(va, v)
+                for u in range(int(ua), int(ub - 1e-9) + 1):
+                    if 0 <= u < 256:
+                        a = wy * (min(ub, u + 1) - max(ua, u)); cov[master[v][u]] += a; tot += a
+            if tot <= 0: continue
+            ink, sh = (cov[INK] + cov[LIGHT]) / tot, cov[SHADOW] / tot
+            if ink >= 0.34: out[Y][X] = LIGHT if cov[LIGHT] > cov[INK] else INK
+            elif ink + sh >= 0.5: out[Y][X] = SHADOW
+    return out
+
+def flips(t):
+    h = tuple(tuple(reversed(r)) for r in t)
+    return ((t, 0), (h, 0x4000), (tuple(reversed(t)), 0x8000), (tuple(reversed(h)), 0xC000))
+
+def patch_logo(rom, grid):
+    old = logo_stream(rom)
+    frames = [logo_frame(rom, old[f*1024:(f+1)*1024]) for f in range(8)]
+    slots = sorted({w & 0x3FF for w in old if w})      # tile numbers only this animation uses
+    master = [[0] * 256 for _ in range(256)]
+    for y, row in enumerate(grid):
+        for x, ch in enumerate(row): master[L_ORIGIN[1] + y][L_ORIGIN[0] + x] = '.#+o'.index(ch)
+    mgeo = side_extents(frames[0])                     # warp reference = the ORIGINAL face-on frame
+    new = [master if f == 0 else warp(master, mgeo, side_extents(frames[f])) if bbox(frames[f]) else None
+           for f in range(8)]
+    def build(tol):
+        """tol = max differing pixels for two tiles to share a slot (0 = exact)"""
+        bank, words = {}, []
+        for f, px in enumerate(new):
+            attr = max({w & 0x3C00 for w in old[f*1024:(f+1)*1024] if w} or {0x2000})
+            for k in range(1024):
+                r, c = divmod(k, 32)
+                t = tuple(tuple(px[r*8 + y][c*8:c*8 + 8]) for y in range(8)) if px else ()
+                if not t or not any(map(any, t)): words.append(0); continue
+                hit = next(((bank[v], fl) for v, fl in flips(t) if v in bank), None)
+                if not hit and tol:
+                    for v, fl in flips(t):
+                        fv = sum(v, ())
+                        near = next((n for b, n in bank.items()
+                                     if sum(a != z for a, z in zip(sum(b, ()), fv)) <= tol), None)
+                        if near is not None: hit = (near, fl); break
+                if not hit: bank[t] = len(bank); hit = (bank[t], 0)
+                words.append((hit[0], hit[1] | attr))
+        return bank, words
+    tol = 0
+    while True:                                        # ponytail: lossy tile sharing; hand-draw frames if it shows
+        bank, words = build(tol)
+        if len(bank) <= len(slots): break
+        tol += 1
+    words = [slots[w[0]] | w[1] if w else 0 for w in words]
+    for t, n in bank.items():
+        b = bytearray(16)
+        for y in range(8):
+            for x in range(8):
+                if t[y][x] & 1: b[y*2] |= 0x80 >> x
+                if t[y][x] & 2: b[y*2 + 1] |= 0x80 >> x
+        rom[L_TILES + slots[n]*16: L_TILES + slots[n]*16 + 16] = b
+    out = []; i = 0
+    while i < len(words):                              # blank runs are stored as (0, count)
+        if words[i] == 0:
+            j = i
+            while j < len(words) and words[j] == 0: j += 1
+            out += [0, j - i]; i = j
+        else: out.append(words[i]); i += 1
+    data = struct.pack('<%dH' % len(out), *out)
+    assert L_START + len(data) <= L_FREE_END and all(b == 0xFF for b in rom[L_END:L_START + len(data)]), 'logo too complex'
+    rom[L_START:L_START + len(data)] = data
+    return tol, len(bank), len(slots)
+
+# ---------------------------------------------------------------- music
+Q = 120                                                # ticks per quarter note
+BAR = 4 * Q
+
+def vlq(v):
+    out = [v & 0x7F]; v >>= 7
+    while v: out.insert(0, v & 0x7F | 0x80); v >>= 7
+    return bytes(out)
+
+def melody_voices(text):
+    """'C4 D4:2 R G4:.5' -> one voice: [(start, length, note)], C4 = note 48 as the game counts"""
+    notes, pos = [], 0
+    for tok in text.split():
+        name, _, q = tok.partition(':'); step = int(float(q or 1) * Q)
+        if name.upper() != 'R': notes.append((pos, int(step * .8), M.NOTES.index(name[:-1].upper()) + 12 * int(name[-1])))
+        pos += step
+    return {None: [notes]}, pos, None
+
+def midi_voices(path):
+    """Standard MIDI file -> ({track name or None: [voices]}, length in ticks, bpm). A voice is one (track, channel):
+    [(start, length, note)]. Drums (channel 10) are dropped unless the track is named "track N" (our own exports).
+    Notes are lowered one octave: MIDI calls middle C 60, the game 48."""
+    d = open(path, 'rb').read(); assert d[:4] == b'MThd', 'not a MIDI file'
+    ntrk, div = struct.unpack_from('>HH', d, 10); assert not div & 0x8000, 'SMPTE timing not supported'
+    p, voices, names, bpm, end = 14, {}, {}, None, 0
+    def varlen(p):
+        v = 0
+        while True:
+            c = d[p]; p += 1; v = v << 7 | c & 0x7F
+            if c < 0x80: return v, p
+    for trk in range(ntrk):
+        assert d[p:p+4] == b'MTrk'; stop = p + 8 + struct.unpack_from('>I', d, p + 4)[0]; p += 8
+        tick, status, on = 0, 0, {}
+        while p < stop:
+            dt, p = varlen(p); tick += dt; end = max(end, tick * Q // div)   # the end-of-track marker sets the loop length
+            if d[p] >= 0x80: status = d[p]; p += 1
+            if status == 0xFF:                          # meta: type, length, data
+                kind = d[p]; ln, p = varlen(p + 1)
+                if kind == 0x51 and bpm is None: bpm = 60000000 / int.from_bytes(d[p:p+3], 'big')
+                if kind == 0x03: names[trk] = d[p:p+ln].decode('latin1')
+                p += ln
+            elif status in (0xF0, 0xF7): ln, p = varlen(p); p += ln
+            else:
+                kind, ch = status & 0xF0, status & 0x0F
+                n, v = d[p], d[p+1] if kind not in (0xC0, 0xD0) else 0; p += 1 if kind in (0xC0, 0xD0) else 2
+                t = tick * Q // div
+                if kind == 0x90 and v: on.setdefault((ch, n), []).append((t, v))   # the same note may be struck again while held
+                elif kind in (0x80, 0x90) and on.get((ch, n)):  # velocity 1 marks the game's zero-length notes
+                    held = on[ch, n]; k = next((i for i, (_, v1) in enumerate(held) if v1 == 1), 0)
+                    s, vel = held.pop(k); voices.setdefault((trk, ch), []).append((s, 0 if vel == 1 else max(1, t - s), max(0, n - 12)))
+        p = stop
+    out = {}
+    for (trk, ch), v in voices.items():
+        name = names.get(trk) if re.fullmatch(r'track \d+', names.get(trk, '')) else None
+        if ch == 9 and name is None: continue
+        out.setdefault(name, []).append(sorted(v))
+    return out, end, bpm
+
+def track_patterns(notes, total):
+    """One voice -> the game's patterns, cut at bar lines wherever no note straddles one, so repeated bars are
+    stored once. Notes sharing a start become a chord: every note but the last gets step 0."""
+    ev, pos = [], 0                                    # (time, bytes)
+    for i, (s, ln, n) in enumerate(notes):
+        if s > pos: ev.append((pos, s - pos, None)); pos = s
+        nxt = notes[i+1][0] if i + 1 < len(notes) else total
+        ev.append((pos, nxt - pos, bytes([n]) + vlq(ln))); pos = nxt
+    if pos < total: ev.append((pos, total - pos, None))
+    pats, cur = [], b''
+    for at, step, head in ev:
+        while head is None and step > 0:               # a rest: split it at every bar line it crosses
+            room = BAR - at % BAR if at % BAR or step > BAR else step
+            room = min(room, step) if at % BAR else min(BAR, step)
+            cur += b'\xEB' + vlq(room); at += room; step -= room
+            if at % BAR == 0: pats.append(cur); cur = b''
+        if head is not None:
+            cur += head + vlq(step)
+            if (at + step) % BAR == 0 and step: pats.append(cur); cur = b''
+    if cur: pats.append(cur)
+    return [b'\x01\x00' + p + b'\xE8' for p in pats]
+
+def song_timeline(sg):
+    """parsed song -> per track [(start, length, note)] and the length in ticks"""
+    out, total = [], 0
+    for t in sg['tracks']:
+        notes, pos = [], 0
+        for _, wait, evs, _ in t:
+            pos += wait
+            for ev in evs:
+                if ev[0] == 'note': notes.append((pos, ev[2], ev[1])); pos += ev[3]
+                elif ev[0] == 'rest': pos += ev[1]
+        out.append(notes); total = max(total, pos)
+    return out, total
+
+def build_song(header, nt, per_track, total):
+    """header bytes + one note list per track -> song bytes"""
+    end = b'\x01\x00\xEB\x00\xE3\x00\xE8'              # the closing pattern original tracks share
+    lists = [track_patterns(v, total) + [end] for v in per_track]
+    table = 2 * sum(len(l) for l in lists); body = b''; where = {}
+    for l in lists:                                     # track 0's first pattern lands first, as in the original
+        for pat in l:
+            if pat not in where: where[pat] = table + len(body); body += pat
+    hl = len(header); out = header; at = hl + 2 * nt
+    for l in lists: out += struct.pack('<H', at); at += 2 * len(l)
+    for l in lists: out += struct.pack('<%dH' % len(l), *[where[pat] for pat in l])
+    return out + body
+
+def patch_music(rom, orig, songs, theme_dir='.'):
+    """songs: {number: MIDI file name or one-voice melody}. The whole song block is laid out again, so a song
+    may grow as long as the block still fits where the original one was."""
+    spans = M.songs(orig); blobs = [bytes(orig[s:e]) for s, e in spans]; report = []
+    for num, src in songs.items():
+        s, e = spans[int(num)]; sg = M.parse_song(orig, s)
+        hl, nt = struct.unpack_from('<HB', orig, s); header = bytearray(orig[s:s + hl])
+        voices, total, bpm = midi_voices(os.path.join(theme_dir, src)) if src.lower().endswith('.mid') else melody_voices(src)
+        named = {int(k.split()[1]): v for k, v in voices.items() if k}
+        if named:                                       # one of our own exports: track N goes back to track N
+            per_track = [sorted(n for v in named.get(k, []) for n in v) for k in range(nt)]; used = len(named)
+        else:
+            # the theme's highest voice goes to the song's highest pitched track, and so on down;
+            # tracks that only ever played one or two pitches are percussion and stay silent
+            loose = sorted(voices.get(None, []), key=lambda v: -statistics.mean(n for _, _, n in v))
+            pitches = [[n for _, _, n in tr] for tr in song_timeline(sg)[0]]
+            pitched = sorted((k for k in range(nt) if len(set(pitches[k])) > 2), key=lambda k: -statistics.mean(pitches[k]))
+            if len(loose) == 1: pitched.sort(key=lambda k: (-len(set(pitches[k])), -statistics.mean(pitches[k])))
+            assign = dict(zip(pitched, loose)); per_track = [assign.get(k, []) for k in range(nt)]; used = len(assign)
+        if bpm: header[5] = max(1, min(255, round(bpm / 2)))   # ponytail: tempo byte = BPM/2 is a guess from the originals (65, 50)
+        blobs[int(num)] = build_song(bytes(header), nt, per_track, total)
+        report.append('song %s: %d track(s), %d bytes (was %d)' % (num, used, len(blobs[int(num)]), e - s))
+    table = 4 + 2 * len(blobs); offs = []; at = table - 2            # offsets count from the song-count word
+    for b in blobs: offs.append(at); at += len(b)
+    block = struct.pack('<HH%dH' % len(blobs), at + 2, len(blobs), *offs) + b''.join(blobs)
+    room = spans[-1][1] - M.TABLE
+    assert len(block) <= room, 'music too long: %d bytes, room for %d' % (len(block), room)
+    rom[M.TABLE:M.TABLE + len(block)] = block
+    return report
+
+def extract_midi(orig, number, path):
+    """one song -> a MIDI file whose tracks are named "track N" so it can be put back unchanged"""
+    s, _ = M.songs(orig)[number]; sg = M.parse_song(orig, s); tracks, total = song_timeline(sg)
+    def chunk(events):                                  # [(tick, bytes)] -> MTrk
+        out, last = b'', 0
+        for tick, data in sorted(events, key=lambda e: e[0]): out += vlq(tick - last) + data; last = tick
+        return b'MTrk' + struct.pack('>I', len(out)) + out
+    eot = b'\xFF\x2F\x00'
+    chunks = [chunk([(0, b'\xFF\x51\x03' + (60000000 // (sg['tempo'] * 2)).to_bytes(3, 'big')), (total, eot)])]
+    for k, notes in enumerate(tracks):
+        ch = k if k < 9 else k + 1; name = ('track %d' % k).encode()
+        ev = [(0, b'\xFF\x03' + bytes([len(name)]) + name), (0, bytes([0xC0 | ch, sg['voices'][min(k, len(sg['voices']) - 1)][2] & 0x7F]))]
+        for i, (start, ln, n) in enumerate(notes):
+            ev += [(start, bytes([0x90 | ch, min(127, n + 12), 100 if ln else 1])), (start + max(ln, 1), bytes([0x80 | ch, min(127, n + 12), 0]))]
+        chunks.append(chunk(sorted(ev + [(total, eot)], key=lambda e: (e[0], e[1][0] & 0xF0 != 0x80))))
+    open(path, 'wb').write(b'MThd' + struct.pack('>IHHH', 6, 1, len(chunks), Q) + b''.join(chunks))
+
+# ---------------------------------------------------------------- pictures (PNG -> character grid)
+def read_png(path):
+    """-> (width, height, [(r, g, b, a)]) for 8-bit non-interlaced PNGs of any colour type"""
+    d = open(path, 'rb').read(); assert d[:8] == b'\x89PNG\r\n\x1a\n', 'not a PNG'
+    p, idat, pal, trns = 8, b'', None, b''
+    while p < len(d):
+        ln, kind = struct.unpack_from('>I4s', d, p); body = d[p+8:p+8+ln]; p += 12 + ln
+        if kind == b'IHDR': w, h, depth, ctype, _, _, lace = struct.unpack('>IIBBBBB', body)
+        elif kind == b'PLTE': pal = body
+        elif kind == b'tRNS': trns = body
+        elif kind == b'IDAT': idat += body
+    assert depth == 8 and lace == 0, 'only 8-bit, non-interlaced PNGs are supported'
+    n = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ctype]; raw = zlib.decompress(idat); prev = bytearray(w * n); px = []
+    for y in range(h):
+        f = raw[y * (w*n + 1)]; row = bytearray(raw[y * (w*n + 1) + 1:(y + 1) * (w*n + 1)])
+        for i in range(w * n):                         # undo the per-row filter
+            a = row[i-n] if i >= n else 0; b = prev[i]; c = prev[i-n] if i >= n else 0
+            if f == 1: row[i] = (row[i] + a) & 255
+            elif f == 2: row[i] = (row[i] + b) & 255
+            elif f == 3: row[i] = (row[i] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2*c)
+                row[i] = (row[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        prev = row
+        for x in range(w):
+            v = row[x*n:x*n + n]
+            if ctype == 0: px.append((v[0], v[0], v[0], 255))
+            elif ctype == 2: px.append((v[0], v[1], v[2], 255))
+            elif ctype == 3: px.append(tuple(pal[v[0]*3:v[0]*3 + 3]) + (trns[v[0]] if v[0] < len(trns) else 255,))
+            elif ctype == 4: px.append((v[0], v[0], v[0], v[1]))
+            else: px.append(tuple(v))
+    return w, h, px
+
+def picture_grid(path, W, H, shades):
+    """Fit a PNG into WxH characters. Background = transparent pixels if there are any, else the top-left colour.
+    shades = characters from darkest to lightest for everything else, e.g. '#o' (dark shadow, light ink)."""
+    w, h, px = read_png(path)
+    bg = None if any(c[3] < 128 for c in px) else px[0]   # transparency wins over the top-left rule
+    lum = lambda c: (299*c[0] + 587*c[1] + 114*c[2]) / 255000
+    def cls(c):
+        if c[3] < 128 or (bg and max(abs(c[i] - bg[i]) for i in range(3)) < 24): return '.'
+        return shades[min(len(shades) - 1, int(lum(c) * len(shades)))]
+    k = min(W / w, H / h); nw, nh = max(1, round(w * k)), max(1, round(h * k))   # keep proportions, centre
+    ox, oy = (W - nw) // 2, (H - nh) // 2
+    grid = [['.'] * W for _ in range(H)]
+    for Y in range(nh):
+        for X in range(nw):
+            x0, x1 = X * w // nw, max(X * w // nw + 1, (X + 1) * w // nw)
+            y0, y1 = Y * h // nh, max(Y * h // nh + 1, (Y + 1) * h // nh)
+            box = [cls(px[y * w + x]) for y in range(y0, y1) for x in range(x0, x1)]
+            solid = [c for c in box if c != '.']
+            if len(solid) * 2 >= len(box): grid[oy + Y][ox + X] = max(set(solid), key=solid.count)
+    return [''.join(r) for r in grid]
+
+def load_grid(path, kind):
+    if not path.lower().endswith('.png'): return open(path).read().split()
+    if kind == 'logo': return picture_grid(path, 119, 66, '#o')          # dark = shadow, light = ink
+    rows = [list(r) for r in picture_grid(path, 32, 8, '#')]              # sign: one ink colour...
+    for r in rows:                                                        # ...plus the game's 1-pixel drop shadow
+        for x in range(31, 0, -1):
+            if r[x] == '.' and r[x-1] == '#': r[x] = '+'
+    return [''.join(r) for r in rows]
+
+# ---------------------------------------------------------------- contestants (packed sprites)
+# Five scene blocks hold the people shown beside the question. For each, a table lists animation frames:
+# (pointer, flags) pairs, then the frames, each a grid of 16x16 sprites as (tile number, attributes) words.
+SCENES = ((0x20000, 0x6C656), (0x30609, 0x6C7C2), (0x31D69, 0x6C912), (0x3316E, 0x6CA42), (0x34784, 0x6CBA2))
+CONTESTANT_PALETTES = ((4, 0xEA80), (5, 0xEAA0))        # sprite palettes only the replaced contestants used; palette 0 also colours the family line-up
+
+def picture_rgb(path, W, H):
+    """PNG fitted into WxH, proportions kept, centred -> rows of (r, g, b) or None where transparent"""
+    w, h, px = read_png(path)
+    k = min(W / w, H / h); nw, nh = max(1, round(w * k)), max(1, round(h * k)); ox, oy = (W - nw) // 2, (H - nh) // 2
+    out = [[None] * W for _ in range(H)]
+    for Y in range(nh):
+        for X in range(nw):
+            box = [px[y * w + x] for y in range(Y * h // nh, max(Y * h // nh + 1, (Y + 1) * h // nh))
+                   for x in range(X * w // nw, max(X * w // nw + 1, (X + 1) * w // nw))]
+            solid = [c for c in box if c[3] >= 128]
+            if len(solid) * 2 >= len(box): out[oy + Y][ox + X] = tuple(sum(c[i] for c in solid) // len(solid) for i in range(3))
+    return out
+
+def quantize(rows, n=15):
+    """-> (palette of n (r, g, b), rows of colour indices 1..n, 0 = transparent); crude k-means on 5-bit colours"""
+    pts = [tuple(v >> 3 for v in c) for r in rows for c in r if c]
+    seeds = sorted(set(pts), key=pts.count, reverse=True)
+    pal = [seeds[i * max(1, len(seeds) // n) % len(seeds)] for i in range(n)] if seeds else [(0, 0, 0)] * n
+    near = lambda c: min(range(n), key=lambda i: sum((a - b) ** 2 for a, b in zip(c, pal[i])))
+    for _ in range(8):
+        groups = [[] for _ in range(n)]
+        for c in pts: groups[near(c)].append(c)
+        pal = [tuple(sum(c[i] for c in g) // len(g) for i in range(3)) if g else pal[k] for k, g in enumerate(groups)]
+    return pal, [[near(tuple(v >> 3 for v in c)) + 1 if c else 0 for c in r] for r in rows]
+
+def scene_frames(rom, table):
+    """-> [(frame offset, width, height)] ; the pair list ends where the first frame begins"""
+    first = 0x60000 + struct.unpack_from('<H', rom, table)[0]; out = []
+    for p in range(table, first, 4):
+        ptr, flags = struct.unpack_from('<HH', rom, p)
+        assert flags >> 8 == 0xD0, 'scene table not where expected'
+        out.append((0x60000 + ptr, (flags & 0x0F) + 1, (flags >> 5 & 3) + 1))
+    return out
+
+PERSON_POSES, OVERLAY_POSES = ((4, 5), (6, 7), (16, 17), (18, 19)), range(8, 16)   # positions in a scene's pose list
+
+def patch_contestants(rom, paths):
+    """paths = [left picture, right picture] (or one picture for both). Each scene holds four people, two poses
+    each: the first is always the family answering on the left, the other three are looks of the family on the
+    right. Each picture is shrunk to 32x64 and gets its own 15 colours. The game mirrors the right-hand
+    contestant, so that picture is stored mirrored to appear as supplied. Overlay layers are switched off.
+    Seen in play: family 1 on the left, family 2 on the right; the two other right-hand looks are inferred."""
+    import ffpack as K
+    paths = list(paths); n = len(paths); assert 1 <= n <= 2
+    which = lambda person: min(person, n - 1)             # person 0 -> left picture, persons 1-3 -> right picture
+    rgb = [picture_rgb(f, 32, 64) for f in paths]; pix = []
+    if n == 2: rgb[1] = [row[::-1] for row in rgb[1]]
+    for (number, where), rows in zip(CONTESTANT_PALETTES, rgb):
+        pal, idx = quantize(rows); pix.append(idx)
+        struct.pack_into('<16H', rom, where, 0, *[b << 10 | g << 5 | r for r, g, b in pal])
+    for block, table in SCENES:
+        data, end, _ = K.unpack(rom, block); data = bytearray(data)
+        frames = scene_frames(rom, table); assert len(frames) == 20, 'unexpected pose list in scene %05x' % block
+        tile_at = lambda c, tx, ty: (c & 0x100) * 0x20 + ((c + tx + 16 * ty) & 0xFF) * 32
+        old = []
+        for k in (k for person in PERSON_POSES for k in person):
+            off, w, h = frames[k]
+            old += [x & 0x1FF for x in struct.unpack_from('<%dH' % (w * h), rom, off) if x and x & 0x1FF not in old]
+        spare = [c for c in old if tile_at(c, 1, 1) + 32 <= len(data)]
+        assert len(spare) >= 8 * n, 'not enough sprites in scene %05x' % block
+        shared = [spare[8*i:8*i + 8] for i in range(n)]    # eight sprites per picture, shared by all its poses
+        for k, (off, w, h) in enumerate(frames):
+            person = next((i for i, poses in enumerate(PERSON_POSES) if k in poses), None)
+            if k in OVERLAY_POSES: words = [0] * (w * h)
+            elif person is not None and w == 2:           # shorter poses show the top rows
+                words = [c | CONTESTANT_PALETTES[which(person)][0] << 9 for c in shared[which(person)][:w * h]]
+            else: continue                                # the host, and one-off pieces
+            struct.pack_into('<%dH' % (w * h), rom, off, *words)
+        for c in old:                                     # blank everything the old people used...
+            for tx in (0, 1):
+                for ty in (0, 1):
+                    if tile_at(c, tx, ty) + 32 <= len(data): data[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = bytes(32)
+        for i, chars in enumerate(shared):                # ...then draw the pictures
+            for j, c in enumerate(chars):
+                for ty in range(2):
+                    for tx in range(2):
+                        b = bytearray(32)
+                        for y in range(8):
+                            for x in range(8):
+                                v = pix[i][(j // 2) * 16 + ty * 8 + y][(j % 2) * 16 + tx * 8 + x]
+                                for pl in range(4):
+                                    if v >> pl & 1: b[(pl // 2) * 16 + y * 2 + (pl & 1)] |= 0x80 >> x
+                        data[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = b
+        new = K.pack(bytes(data), rom[block:block+32])
+        assert len(new) <= end - block, 'pictures too detailed for scene %05x (%d > %d bytes)' % (block, len(new), end - block)
+        rom[block:block+len(new)] = new
+
+# ---------------------------------------------------------------- screen backgrounds (plain 4bpp layers)
+# name: (32x32 tilemap, tile 0, {palette number: where its 16 colours live}). Found by reading emulator states
+# on each screen; where the same colours exist twice in the ROM the copy in the screen's own set is assumed.
+SCREENS = {
+    'studio':   (0x8000, 0x61C80, {0: 0xD400, 1: 0xD020, 3: 0xD060, 4: 0xD080}),    # title, menu, behind the options
+    'options':  (0xB800, 0x15F38, {2: 0xDA40, 3: 0xDA60, 7: 0xDAE0}),
+    'question': (0xB000, 0x216A0, {3: 0xE060}),
+    'family':   (0xA000, 0x60000, {0: 0xDE00, 3: 0xDC60, 4: 0xDC80, 5: 0xDCA0}),    # behind the family line-up
+}
+
+def write_png(path, w, h, rgba):
+    """rgba: flat list of (r, g, b, a)"""
+    raw = b''.join(b'\x00' + bytes(v for px in rgba[y*w:(y+1)*w] for v in px) for y in range(h))
+    chunk = lambda k, b: struct.pack('>I', len(b)) + k + b + struct.pack('>I', zlib.crc32(k + b))
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
+                           + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+
+def tile4(rom, off):
+    b = rom[off:off+32]
+    return tuple(tuple(sum(((b[(p//2)*16 + y*2 + (p & 1)] >> (7-x)) & 1) << p for p in range(4)) for x in range(8)) for y in range(8))
+
+def pack4(t):
+    b = bytearray(32)
+    for y in range(8):
+        for x in range(8):
+            for p in range(4):
+                if t[y][x] >> p & 1: b[(p//2)*16 + y*2 + (p & 1)] |= 0x80 >> x
+    return bytes(b)
+
+def screen_cells(rom, name):
+    """-> (map words, palettes {n: 16 colours as 5-bit (r, g, b)}, cell k -> 8x8 of colour or None)"""
+    m, tiles, where = SCREENS[name]; words = list(struct.unpack_from('<1024H', rom, m))
+    pal = {n: [(c & 31, c >> 5 & 31, c >> 10 & 31) for c in struct.unpack_from('<16H', rom, off)] for n, off in where.items()}
+    def cell(w):
+        t = tile4(rom, tiles + (w & 0x3FF) * 32); p = pal.get(w >> 10 & 7)
+        rows = [r[::-1] if w & 0x4000 else r for r in (t[::-1] if w & 0x8000 else t)]
+        return tuple(tuple(p[v] if v and p else None for v in r) for r in rows)
+    return words, pal, [cell(w) for w in words]
+
+def extract_screen(rom, name, path):
+    """one layer as a 256x256 picture; transparent where the layer shows what is behind it"""
+    _, _, cells = screen_cells(rom, name); up = lambda v: v << 3 | v >> 2
+    write_png(path, 256, 256, [(up(c[0]), up(c[1]), up(c[2]), 255) if c else (0, 0, 0, 0)
+                               for y in range(256) for x in range(256) for c in [cells[(y // 8) * 32 + x // 8][y % 8][x % 8]]])
+
+def patch_screen(rom, orig, name, path):
+    """Put an edited picture back. Cells that still look like the original keep their tiles; a changed cell is
+    redrawn with the palette that fits it best (the theme's colours, if it changed them) and takes a tile no
+    untouched cell still needs."""
+    m, tiles, _ = SCREENS[name]; words, _, cells = screen_cells(orig, name); _, pal, _ = screen_cells(rom, name)
+    w, h, px = read_png(path); assert (w, h) == (256, 256), '%s must be 256x256' % path
+    want = [tuple(tuple((c[0] >> 3, c[1] >> 3, c[2] >> 3) if c[3] >= 128 else None for c in px[(k // 32 * 8 + y) * 256 + k % 32 * 8:][:8])
+                  for y in range(8)) for k in range(1024)]
+    changed = [k for k in range(1024) if want[k] != cells[k]]
+    if not changed: return 0
+    keep = {words[k] & 0x3FF for k in range(1024) if k not in set(changed)}
+    free = sorted({words[k] & 0x3FF for k in changed} - keep)
+    known = {}
+    for i in sorted(keep):
+        t = tile4(rom, tiles + i * 32)
+        for v, fl in flips(t): known.setdefault(v, (i, fl))
+    dist = lambda a, b: sum((x - y) ** 2 for x, y in zip(a, b))
+    drawn = {}
+    for k in changed:
+        best = None
+        for n, colours in pal.items():                 # the palette whose colours come closest wins the whole cell
+            idx = tuple(tuple(0 if c is None else min(range(1, 16), key=lambda i: dist(c, colours[i])) for c in row) for row in want[k])
+            err = sum(dist(c, colours[i]) for row, irow in zip(want[k], idx) for c, i in zip(row, irow) if c is not None)
+            if best is None or err < best[0]: best = (err, n, idx)
+        drawn[k] = best[1:]
+    fresh = []
+    for n, idx in drawn.values():                       # shapes no kept tile can show, even flipped
+        if idx not in known and not any(v in fresh for v, _ in flips(idx)): fresh.append(idx)
+    assert len(fresh) <= len(free), ('%s: the picture needs %d new tile shapes but only %d tiles come free; '
+        'change fewer cells or reuse shapes already in the picture' % (name, len(fresh), len(free)))
+    for idx in fresh:
+        i = free.pop(0); rom[tiles + i*32: tiles + i*32 + 32] = pack4(idx)
+        for v, fl in flips(idx): known.setdefault(v, (i, fl))
+    for k, (n, idx) in drawn.items():
+        i, fl = known[idx]
+        words[k] = i | n << 10 | fl | words[k] & 0x2000
+    struct.pack_into('<1024H', rom, m, *words)
+    return len(changed)
+
+# ---------------------------------------------------------------- colours
+# Where each screen reads its 16-colour rows, traced with a ROM whose every colour named its own address.
+# Rows 0-7 colour the backgrounds, the sprite rows colour everything drawn on top. None = shared with another group.
+PALETTES = {
+    'title_bg':      [0xD400, 0xD020, 0xD440, 0xD060, 0xD080, 0xD4A0, 0xD4C0, 0xD4E0],
+    'options_bg':    [0xEC00, 0xDA20, 0xDA40, 0xDA60, 0xDA80, 0xDAA0, 0xDAC0, 0xDAE0],
+    'title_sprites': [0xE600 + 0x20 * i for i in range(8)],          # also used by the menu and the options
+    'game_bg':       [0xDE00, 0xDE20, 0xDC40, 0xDC60, 0xDC80, 0xDCA0, 0xDCC0, 0xDCE0],   # families, answer board
+    'question_bg':   [None, None, 0xE040, 0xE060, 0xE080, 0xE0A0, 0xE0C0, 0xE0E0],       # rows 0-1 are game_bg's
+    'publisher_bg':  [None, None, 0xDE40, 0xDE60, 0xDE80, 0xDEA0, 0xDEC0, 0xDEE0],       # the start-up logo; rows 0-1 are game_bg's
+    'game_sprites':  [0xEA00 + 0x20 * i for i in range(8)],          # rows 4 and 5 are taken by "contestants"
+}
+
+def colours_at(rom, off, n=16):
+    return [(c & 31, c >> 5 & 31, c >> 10 & 31) for c in struct.unpack_from('<%dH' % n, rom, off)]
+
+def extract_palettes(rom):
+    hexa = lambda c: '#%02x%02x%02x' % tuple(v << 3 | v >> 2 for v in c)
+    return {name: [[hexa(c) for c in colours_at(rom, off)] if off else None for off in rows] for name, rows in PALETTES.items()}
+
+def patch_palettes(rom, palettes):
+    for name, rows in palettes.items():
+        for off, row in zip(PALETTES[name], rows):
+            if off is None or row is None: continue
+            assert len(row) == 16, '%s: a row has 16 colours' % name
+            vals = [int(c[1:3], 16) >> 3 | (int(c[3:5], 16) >> 3) << 5 | (int(c[5:7], 16) >> 3) << 10 for c in row]
+            struct.pack_into('<16H', rom, off, *vals)
+
+# ---------------------------------------------------------------- tile sheets
+# Layers the game assembles itself have no fixed picture, so their tiles are edited as a sheet, 16 per row.
+# name: (first tile, tile count, bits per pixel, (colour row, first colour)) - the colours are one of the
+# palettes the game shows them with, for display; only the tiles you change are rewritten.
+TILESETS = {
+    'game_tiles_1':    (0x22C00, 351, 4, (0xDE20, 0)),   # answer board pieces, big letters, a family drawn as background
+    'question_frames': (0x1B260, 234, 4, (0xE0C0, 0)),
+    'game_tiles_2':    (0x3CFC7, 308, 4, (0xDE20, 0)),   # the same for the family entry screen
+    'title_coin':      (0x10000, 470, 4, (0xD440, 0)),
+    'font_title':      (0x38000, 61, 2, (0xD400, 0)),
+    'font_game':       (0x35C44, 278, 2, (0xDE00, 0)),   # also holds the publisher's start-up logo, in its lower rows
+    'font_options':    (0x1F568, 62, 2, (0xEC00, 0)),
+}
+# Packed sprite blocks. The four line-ups are the families seen from the front; the host stands in the first
+# tiles of every question scene. name: (blocks sharing these tiles, tiles shown, colour row)
+PACKED = {
+    'lineup_1': ((0x13B00,), None, 0xEA00), 'lineup_2': ((0x1CFC0,), None, 0xEA00),
+    'lineup_3': ((0x3A710,), None, 0xEA00), 'lineup_4': ((0x5D78B,), None, 0xEA00),
+    'host':     (tuple(b for b, _ in SCENES), 60, 0xEA60),   # tiles 44-47 are the top of a contestant's head
+}
+
+def tile_px(data, i, bpp):
+    b = data[i * 8 * bpp:(i + 1) * 8 * bpp]
+    return [[sum(((b[(p//2)*16 + y*2 + (p & 1)] >> (7-x)) & 1) << p for p in range(bpp)) for x in range(8)] for y in range(8)]
+
+def sheet_png(path, data, n, bpp, colours):
+    rows = (n + 15) // 16; up = lambda v: v << 3 | v >> 2; out = [(0, 0, 0, 0)] * (128 * rows * 8)
+    for i in range(n):
+        t = tile_px(data, i, bpp)
+        for y in range(8):
+            for x in range(8):
+                if t[y][x]: out[((i // 16) * 8 + y) * 128 + (i % 16) * 8 + x] = tuple(up(v) for v in colours[t[y][x]]) + (255,)
+    write_png(path, 128, rows * 8, out)
+
+def sheet_apply(data, path, n, bpp, colours):
+    """-> (data with the changed tiles redrawn, how many changed). A tile counts as changed when the picture no
+    longer matches what the original tile looks like; its pixels then take the nearest of the sheet's colours."""
+    w, h, px = read_png(path); assert w == 128 and h == (n + 15) // 16 * 8, '%s: expected 128x%d' % (path, (n + 15) // 16 * 8)
+    data = bytearray(data); changed = 0
+    dist = lambda a, b: sum((x - y) ** 2 for x, y in zip(a, b))
+    for i in range(n):
+        t = tile_px(data, i, bpp)
+        want = [[(c[0] >> 3, c[1] >> 3, c[2] >> 3) if c[3] >= 128 else None for c in px[((i // 16) * 8 + y) * 128 + (i % 16) * 8:][:8]] for y in range(8)]
+        if all(want[y][x] == (colours[t[y][x]] if t[y][x] else None) for y in range(8) for x in range(8)): continue
+        b = bytearray(8 * bpp)
+        for y in range(8):
+            for x in range(8):
+                v = 0 if want[y][x] is None else min(range(1, 1 << bpp), key=lambda k: dist(want[y][x], colours[k]))
+                for pl in range(bpp):
+                    if v >> pl & 1: b[(pl//2)*16 + y*2 + (pl & 1)] |= 0x80 >> x
+        data[i * 8 * bpp:(i + 1) * 8 * bpp] = b; changed += 1
+    return bytes(data), changed
+
+def patch_tileset(rom, orig, name, path):
+    off, n, bpp, (row, first) = TILESETS[name]
+    new, changed = sheet_apply(orig[off:off + n * 8 * bpp], path, n, bpp, colours_at(orig, row + 2 * first, 1 << bpp))
+    for i in range(n):                                   # only touch tiles the picture changed
+        a, b = i * 8 * bpp, (i + 1) * 8 * bpp
+        if new[a:b] != orig[off + a:off + b]: rom[off + a:off + b] = new[a:b]
+    return changed
+
+def patch_packed(rom, orig, name, path):
+    import ffpack as K
+    blocks, shown, row = PACKED[name]; colours = colours_at(orig, row); changed = 0
+    ref = K.unpack(orig, blocks[0])[0]; n = shown or len(ref) // 32
+    new, changed = sheet_apply(ref[:n * 32], path, n, 4, colours)
+    if not changed: return 0
+    for block in blocks:
+        data, end, _ = K.unpack(rom, block); data = bytearray(data)
+        for i in range(n):
+            if new[i*32:(i+1)*32] != ref[i*32:(i+1)*32]: data[i*32:(i+1)*32] = new[i*32:(i+1)*32]
+        packed = K.pack(bytes(data), rom[block:block+32])
+        room = K.unpack(orig, block)[1] - block
+        assert len(packed) <= room, '%s: picture too detailed (%d bytes, room for %d)' % (name, len(packed), room)
+        rom[block:block + len(packed)] = packed
+    return changed
+
+# ---------------------------------------------------------------- instrument sounds
+def patch_sounds(rom, orig, sounds, theme_dir):
+    """sounds: {sample number: WAV file}. A sound is re-encoded only if it no longer matches the original;
+    replacements should keep the original's pitch and rate (32 kHz) and all 23 share about 46 KB."""
+    import ffsound as S
+    new = {}
+    for k, f in sounds.items():
+        pcm = S.read_wav(os.path.join(theme_dir, f)); ref = S.decode(S.sample_bytes(orig, int(k))[0])
+        if pcm != ref: new[int(k)] = pcm
+    if new: S.rebuild(rom, orig, new)
+    return len(new)
+
+def patch_instruments(rom, records):
+    """58 records of 8 numbers: sample (255 = none), then seven settings whose meaning is not decoded"""
+    import ffsound as S
+    assert len(records) == S.N_INSTRUMENTS and all(len(r) == 8 for r in records)
+    for i, r in enumerate(records): rom[S.INSTRUMENTS + 8*i: S.INSTRUMENTS + 8*i + 8] = bytes(r)
+
+# ---------------------------------------------------------------- game settings
+TIMER_SITES = (0x19B9, 0x1E8D, 0x2403)                  # "lda #46": the answer clock, one more than it first shows
+
+OPTIONS = ('main_theme', 'think_music', 'timer', 'bullseye_round')   # the option menu, in order: memory $06BA-$06BD, 0 = on
+BOOT_CALL, PATCH_AREA = 0x30, 0xEE00                    # a start-up "jsl $008149", and unused space in bank 1
+
+def patch_settings(rom, orig, settings):
+    """{"answer_seconds": 45, "main_theme": true, "think_music": true, "timer": true, "bullseye_round": true}
+    The four switches are the option menu's starting positions; the player can still change them."""
+    unknown = set(settings) - set(OPTIONS) - {'answer_seconds'}; assert not unknown, 'unknown settings: %s' % sorted(unknown)
+    if 'answer_seconds' in settings:
+        n = int(settings['answer_seconds']); assert 1 <= n <= 99, 'answer_seconds must be 1 to 99'
+        for at in TIMER_SITES:
+            assert orig[at-1] == 0xA9 and orig[at] == 46, 'timer code not where expected'
+            rom[at] = n + 1
+    if any(k in settings and not settings[k] for k in OPTIONS):
+        # the game starts with all four on because it clears its memory; to start one off, a few instructions are
+        # added in unused space and run right after that clearing, in place of one start-up call (which they make)
+        assert orig[BOOT_CALL:BOOT_CALL+4] == b'\x22\x49\x81\x00' and set(orig[PATCH_AREA:PATCH_AREA+64]) == {0xFF}, 'start-up code not where expected'
+        code = bytes([0x22, 0x49, 0x81, 0x00, 0x08, 0xE2, 0x20])            # jsl $008149 ; php ; sep #$20
+        for i, k in enumerate(OPTIONS):
+            code += bytes([0xA9, 0 if settings.get(k, True) else 1, 0x8D, 0xBA + i, 0x06])   # lda #n ; sta $06BA+i
+        code += bytes([0x28, 0x6B])                                         # plp ; rtl
+        rom[PATCH_AREA:PATCH_AREA+len(code)] = code
+        rom[BOOT_CALL:BOOT_CALL+4] = bytes([0x22, PATCH_AREA & 0xFF, PATCH_AREA >> 8, 0x01])   # jsl $01EE00
+
+# ---------------------------------------------------------------- build, extract, self-test
+def load(rom_path):
+    rom = open(rom_path, 'rb').read()
+    assert rom[0x7FC0:0x7FCB] == b'FAMILY FEUD' and len(rom) == 0x80000, 'not the expected ROM'
+    return rom
+
+def build(theme_dir, rom_path, out_path):
+    theme = json.load(open(os.path.join(theme_dir, 'theme.json')))
+    inside = lambda name: os.path.join(theme_dir, name)
+    data = lambda key: json.load(open(inside(theme[key]))) if isinstance(theme[key], str) else theme[key]
+    orig = load(rom_path); rom = bytearray(orig); done = []
+    if theme.get('questions'):
+        q = data('questions'); q = q if isinstance(q, dict) else {'main': q, 'fast_money': theme.get('questions2')}
+        second = q.get('fast_money') or q['main']        # no second list: reuse the main one, so nothing stays original
+        texts = [question_text(x) for x in q['main'] + second]
+        if fit_token_table(rom, orig, texts): done.append('own letter table')
+        if any(c in ACCENTS.values() for s in texts for c in s.split('%')[0]): patch_accent_glyphs(rom); done.append('accented letters')
+        patch_questions(rom, orig, q['main'], 'A'); patch_questions(rom, orig, second, 'B')
+        done.append('%d + %d questions' % (len(q['main']), len(second)))
+    if theme.get('settings'): patch_settings(rom, orig, theme['settings']); done.append('settings')
+    if theme.get('texts'): patch_texts(rom, orig, data('texts')); done.append('%d texts' % len(data('texts')))
+    if theme.get('family_names'): patch_names(rom, theme['family_names']); done.append('family names')
+    if theme.get('palettes'): patch_palettes(rom, data('palettes')); done.append('palettes')
+    if theme.get('sign'): patch_sign(rom, load_grid(inside(theme['sign']), 'sign')); done.append('sign')
+    if theme.get('logo'): done.append('logo (tolerance %d px, %d/%d tiles)' % patch_logo(rom, load_grid(inside(theme['logo']), 'logo')))
+    if theme.get('music'): done += patch_music(rom, orig, theme['music'], theme_dir)
+    for name, f in theme.get('screens', {}).items():
+        n = patch_screen(rom, orig, name, inside(f)); done.append('%s screen: %d cells redrawn' % (name, n))
+    for name, f in theme.get('tiles', {}).items():
+        n = (patch_tileset if name in TILESETS else patch_packed)(rom, orig, name, inside(f)); done.append('%s: %d tiles redrawn' % (name, n))
+    if theme.get('instruments'): patch_instruments(rom, data('instruments')); done.append('instruments')
+    if theme.get('sounds'): done.append('%d sounds re-encoded' % patch_sounds(rom, orig, theme['sounds'], theme_dir))
+    if theme.get('contestants'):
+        patch_contestants(rom, [inside(f) for f in theme['contestants']]); done.append('%d contestant picture(s)' % len(theme['contestants']))
+    rom = F.fix_checksum(rom)
+    logo_stream(rom)                                     # self-check: the independent readers must still parse everything
+    for s, _ in M.songs(rom): M.parse_song(rom, s)
+    for series in 'AB':
+        for i in range(SERIES[series][1]): assert F.ENTRY.match(F.decode(rom, F.entry_offset(rom, series, i))[0])
+    open(out_path, 'wb').write(rom)
+    print('%s: %s -> %s' % (theme.get('name', theme_dir), ', '.join(done), out_path))
+
+def extract(rom_path, theme_dir):
+    """write everything the generator understands from a ROM into an editable theme folder"""
+    orig = load(rom_path); os.makedirs(os.path.join(theme_dir, 'music'), exist_ok=True)
+    dump = lambda name, obj: json.dump(obj, open(os.path.join(theme_dir, name), 'w'), indent=1, ensure_ascii=False)
+    dump('questions.json', extract_questions(orig))
+    dump('texts.json', {'0x%05x' % at: s for at, s in find_texts(orig).items()})
+    music = {}
+    for n in range(len(M.songs(orig))):
+        extract_midi(orig, n, os.path.join(theme_dir, 'music', '%02d.mid' % n)); music[str(n)] = 'music/%02d.mid' % n
+    os.makedirs(os.path.join(theme_dir, 'screens'), exist_ok=True)
+    for name in SCREENS: extract_screen(orig, name, os.path.join(theme_dir, 'screens', name + '.png'))
+    import ffpack as K, ffsound as S
+    os.makedirs(os.path.join(theme_dir, 'sounds'), exist_ok=True); sounds = {}
+    for k in range(len(S.directory(orig))):
+        S.write_wav(os.path.join(theme_dir, 'sounds', '%02d.wav' % k), S.decode(S.sample_bytes(orig, k)[0])); sounds[str(k)] = 'sounds/%02d.wav' % k
+    dump('instruments.json', [list(orig[S.INSTRUMENTS + 8*i: S.INSTRUMENTS + 8*i + 8]) for i in range(S.N_INSTRUMENTS)])
+    dump('palettes.json', extract_palettes(orig))
+    os.makedirs(os.path.join(theme_dir, 'tiles'), exist_ok=True)
+    for name, (off, n, bpp, (row, first)) in TILESETS.items():
+        sheet_png(os.path.join(theme_dir, 'tiles', name + '.png'), orig[off:off + n * 8 * bpp], n, bpp, colours_at(orig, row + 2 * first, 1 << bpp))
+    for name, (blocks, shown, row) in PACKED.items():
+        data = K.unpack(orig, blocks[0])[0]
+        sheet_png(os.path.join(theme_dir, 'tiles', name + '.png'), data, shown or len(data) // 32, 4, colours_at(orig, row))
+    sheets = {name: 'tiles/%s.png' % name for name in list(TILESETS) + list(PACKED)}
+    dump('theme.json', {'name': os.path.basename(os.path.normpath(theme_dir)), 'questions': 'questions.json', 'texts': 'texts.json',
+                        'settings': dict({'answer_seconds': orig[TIMER_SITES[0]] - 1}, **{k: True for k in OPTIONS}), 'family_names': extract_names(orig), 'palettes': 'palettes.json', 'screens': {name: 'screens/%s.png' % name for name in SCREENS},
+                        'tiles': sheets, 'music': music, 'instruments': 'instruments.json', 'sounds': sounds})
+    print('extracted to %s: 2 question series, %d texts, %d songs, %d screens, %d tile sheets, palettes' % (theme_dir, len(find_texts(orig)), len(music), len(SCREENS), len(sheets)))
+
+def selftest(rom_path):
+    """extract, rebuild, and require the same content back"""
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        extract(rom_path, tmp); out = os.path.join(tmp, 'out.sfc'); build(tmp, rom_path, out)
+        a, b = load(rom_path), load(out)
+        for series in 'AB':
+            for i in range(SERIES[series][1]):
+                assert F.decode(a, F.entry_offset(a, series, i))[0] == F.decode(b, F.entry_offset(b, series, i))[0], (series, i)
+        assert find_texts(a) == find_texts(b)
+        assert extract_names(a) == extract_names(b)
+        for name, (m, tiles, _) in SCREENS.items(): assert a[m:m+0x800] == b[m:m+0x800], name   # untouched pictures change nothing
+        for rows in PALETTES.values():
+            for off in rows: assert off is None or a[off:off+32] == b[off:off+32]
+        for off, n, bpp, _ in TILESETS.values(): assert a[off:off + n*8*bpp] == b[off:off + n*8*bpp]
+        import ffsound as S
+        assert a[S.INSTRUMENTS:S.AREA_END] == b[S.INSTRUMENTS:S.AREA_END]   # sounds and instruments untouched
+        import ffpack as K
+        for blocks, _, _ in PACKED.values():
+            for blk in blocks: assert K.unpack(a, blk)[0] == K.unpack(b, blk)[0]
+        for (sa, _), (sb, _) in zip(M.songs(a), M.songs(b)):
+            pa, pb = M.parse_song(a, sa), M.parse_song(b, sb)
+            ta, tb = song_timeline(pa), song_timeline(pb)   # chord notes may come back in another order
+            assert [sorted(x) for x in ta[0]] == [sorted(x) for x in tb[0]] and ta[1] == tb[1]
+            assert pa['voices'] == pb['voices'] and pa['tempo'] == pb['tempo']
+        changed = sum(x != y for x, y in zip(a, b))
+        print('self-test ok: same questions, texts, music, sounds, screens, tiles and colours after a round trip (%d bytes differ in layout)' % changed)
+
+if __name__ == '__main__':
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ''
+    if cmd == 'extract': extract(*sys.argv[2:4])
+    elif cmd == 'selftest': selftest(sys.argv[2])
+    elif cmd == 'build': build(*sys.argv[2:5])
+    else: sys.exit(__doc__)

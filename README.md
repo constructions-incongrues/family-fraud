@@ -1,0 +1,58 @@
+# Family Fraud
+
+Un générateur qui transforme votre propre copie du jeu Super Nintendo *Family Feud* (1993, version USA) en une version personnalisée : questions, textes, noms des familles, images, couleurs, musiques, sons et réglages. Tout se décrit dans un dossier de fichiers ordinaires (JSON, PNG, MIDI, WAV), le « thème ».
+
+Le dépôt contient aussi un premier thème, `themes/fraud/`, en français.
+
+**Le jeu n'est pas fourni et ne doit pas l'être.** Le jeu et sa marque appartiennent à des tiers. Vous apportez votre propre fichier ; ne publiez ni la ROM d'origine, ni une ROM fabriquée, ni un dossier extrait du jeu.
+
+## Ce qu'il faut
+
+- Python 3, sans rien installer d'autre.
+- Votre copie du jeu : 512 Ko, SHA-1 `3f20c2c8749ccee3a53732b41ae026bf3aaa2158`.
+- Un émulateur. Seul [ares](https://ares-emu.net) a été essayé.
+
+## Fabriquer un jeu
+
+```bash
+python3 spike/familyfraud.py build themes/fraud "Family Feud (USA).sfc" build/family-fraud.sfc
+```
+
+Le décor du studio du thème (`themes/fraud/screens/studio.png`) est celui du jeu d'origine, retouché pour porter l'enseigne FRAUD.
+
+## Partir du jeu d'origine
+
+```bash
+python3 spike/familyfraud.py extract "Family Feud (USA).sfc" themes/original
+```
+
+Cette commande écrit tout le contenu du jeu en fichiers modifiables : questions, textes, couleurs, décors, planches d'images, musiques en MIDI, sons en WAV. Copiez ce qui vous intéresse dans votre propre thème et modifiez-le. Ce dossier contient les textes et les images du jeu : gardez-le pour vous.
+
+## Écrire un thème
+
+Un thème est un dossier avec un fichier `theme.json`. Toutes les clés sont facultatives ; ce qui n'est pas précisé reste comme dans le jeu d'origine. La liste complète des clés s'affiche en lançant l'outil sans argument :
+
+```bash
+python3 spike/familyfraud.py
+```
+
+Le plus simple est de copier `themes/fraud/` et de changer les questions.
+
+## Vérifier l'outil
+
+```bash
+python3 spike/familyfraud.py selftest "Family Feud (USA).sfc"
+```
+
+Extrait le jeu, le refabrique et compare : les questions, textes, musiques, sons, décors, images et couleurs doivent revenir identiques.
+
+## Licence
+
+Le code et le thème Family Fraud sont sous licence MIT (voir `LICENSE`), © Constructions Incongrues. Cette licence ne couvre ni le jeu d'origine ni ce qui en est tiré, dont le décor `themes/fraud/screens/studio.png`.
+
+## Limites connues
+
+- Les accents passent dans les questions (É È Ê À Ç Ù Â Î Ô Û), pas dans les réponses ni dans les menus.
+- La place est celle du jeu d'origine : les décors n'acceptent presque aucune forme nouvelle, les sons ont moins de 1 Ko de marge.
+- Non réglables : les montants de la manche Bullseye, les minuteurs du Fast Money, les percussions d'un MIDI quelconque.
+- Le code est un prototype, dans `spike/`, écrit vite et essayé sur une seule machine.
