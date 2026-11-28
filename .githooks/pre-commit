@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse a commit whose staged changes carry a secret (ADR-0015). gitleaks comes from mise.toml (ADR-0025).
+exec mise exec -- gitleaks git --pre-commit --staged --redact --no-banner

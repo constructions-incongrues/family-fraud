@@ -54,7 +54,7 @@ Fabriquer un jeu ne demande que Python 3. Travailler sur le dépôt demande auss
 mise install --locked
 ```
 
-Les crochets git du dépôt vérifient chaque commit avant qu'il existe. Ils ne s'activent pas au clonage ; une fois par clone :
+Les crochets git du dépôt vérifient chaque commit avant qu'il existe : format du message, et absence de secret (gitleaks). Ils ne s'activent pas au clonage ; une fois par clone :
 
 ```bash
 git config core.hooksPath .githooks
