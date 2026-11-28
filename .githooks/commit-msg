@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Refuse a commit message that is not Conventional Commits with this repository's scopes (ADR-0006).
+
+Called by git with the message file. Run without argument to check the rule itself.
+"""
+import re, sys
+
+TYPES = "feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert"
+SCOPES = "generator|theme"
+HEADER = re.compile(rf"^({TYPES})(\(({SCOPES})\))?!?: \S")
+
+
+def ok(message):
+    first = next((l for l in message.splitlines() if l.strip() and not l.startswith("#")), "")
+    return first.startswith(("fixup! ", "squash! ", "amend! ")) or bool(HEADER.match(first))
+
+
+if len(sys.argv) < 2:
+    for m in ("feat(generator): accents dans les réponses", "fix: message d'erreur", "chore!: retirer spike/",
+              "# commentaire\ndocs(theme): questions", "fixup! feat: x"):
+        assert ok(m), m
+    for m in ("Générateur et thème", "feat(api): x", "feat:x", "feature: x", ""):
+        assert not ok(m), m
+    print("commit-msg: ok")
+    sys.exit(0)
+
+if not ok(open(sys.argv[1], encoding="utf-8").read()):
+    sys.exit(f"""commit refusé : la première ligne doit suivre Conventional Commits (ADR-0006).
+  forme : type(portée): description   — portée facultative
+  types : {TYPES.replace('|', ', ')}
+  portées : {SCOPES.replace('|', ', ')}
+  exemple : feat(generator): accents dans les réponses""")
