@@ -20,9 +20,7 @@ pythonpath = ["spike"]
 testpaths = ["tests"]
 
 [tool.coverage.run]
-# ponytail: first tranche of ADR-0007, the four codecs only. familyfraud.py and ffstate.py are not
-# measured yet (ticket 4 stays open); add them here when their tests exist.
-include = ["spike/ffcodec.py", "spike/ffpack.py", "spike/ffmusic.py", "spike/ffsound.py"]
+source = ["spike"]
 
 [tool.coverage.report]
 fail_under = 90
