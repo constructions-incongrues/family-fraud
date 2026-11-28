@@ -15,7 +15,7 @@ Le dépôt contient aussi un premier thème, `themes/fraud/`, en français.
 ## Fabriquer un jeu
 
 ```bash
-uv run --locked spike/familyfraud.py build themes/fraud "Family Feud (USA).sfc" build/family-fraud.sfc
+uv run --locked generator/familyfraud.py build themes/fraud "Family Feud (USA).sfc" build/family-fraud.sfc
 ```
 
 Le décor du studio du thème (`themes/fraud/screens/studio.png`) est celui du jeu d'origine, retouché pour porter l'enseigne FRAUD.
@@ -23,7 +23,7 @@ Le décor du studio du thème (`themes/fraud/screens/studio.png`) est celui du j
 ## Partir du jeu d'origine
 
 ```bash
-uv run --locked spike/familyfraud.py extract "Family Feud (USA).sfc" themes/original
+uv run --locked generator/familyfraud.py extract "Family Feud (USA).sfc" themes/original
 ```
 
 Cette commande écrit tout le contenu du jeu en fichiers modifiables : questions, textes, couleurs, décors, planches d'images, musiques en MIDI, sons en WAV. Copiez ce qui vous intéresse dans votre propre thème et modifiez-le. Ce dossier contient les textes et les images du jeu : gardez-le pour vous.
@@ -33,7 +33,7 @@ Cette commande écrit tout le contenu du jeu en fichiers modifiables : questions
 Un thème est un dossier avec un fichier `theme.json`. Toutes les clés sont facultatives ; ce qui n'est pas précisé reste comme dans le jeu d'origine. La liste complète des clés s'affiche en lançant l'outil sans argument :
 
 ```bash
-uv run --locked spike/familyfraud.py
+uv run --locked generator/familyfraud.py
 ```
 
 Le plus simple est de copier `themes/fraud/` et de changer les questions. Son `theme.json` commence par `"$schema": "../../theme.schema.json"` : un éditeur qui lit les schémas JSON (VS Code, par exemple) signale alors une clé inconnue ou une valeur hors limites pendant la frappe. Gardez cette ligne, en ajustant le chemin si votre thème est ailleurs.
@@ -41,7 +41,7 @@ Le plus simple est de copier `themes/fraud/` et de changer les questions. Son `t
 Pour vérifier un thème sans fabriquer de jeu ni avoir la ROM sous la main :
 
 ```bash
-uv run --locked spike/familyfraud.py check themes/mon-theme
+uv run --locked generator/familyfraud.py check themes/mon-theme
 ```
 
 Chaque problème sort sur une ligne qui nomme le fichier et la clé : une clé inconnue, une valeur hors limites, un fichier introuvable.
@@ -49,7 +49,7 @@ Chaque problème sort sur une ligne qui nomme le fichier et la clé : une clé i
 ## Vérifier l'outil
 
 ```bash
-uv run --locked spike/familyfraud.py selftest "Family Feud (USA).sfc"
+uv run --locked generator/familyfraud.py selftest "Family Feud (USA).sfc"
 ```
 
 Extrait le jeu, le refabrique et compare : les questions, textes, musiques, sons, décors, images et couleurs doivent revenir identiques.
@@ -101,4 +101,4 @@ Le code et le thème Family Fraud sont sous licence MIT (voir `LICENSE`), © Con
 - Les accents passent dans les questions (É È Ê À Ç Ù Â Î Ô Û), pas dans les réponses ni dans les menus.
 - La place est celle du jeu d'origine : les décors n'acceptent presque aucune forme nouvelle, les sons ont moins de 1 Ko de marge.
 - Non réglables : les montants de la manche Bullseye, les minuteurs du Fast Money, les percussions d'un MIDI quelconque.
-- Le code est un prototype, dans `spike/`, écrit vite et essayé sur une seule machine.
+- Le générateur a été écrit vite et n'a été essayé que sur une seule machine et un seul émulateur.
