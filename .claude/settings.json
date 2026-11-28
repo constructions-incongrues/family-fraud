@@ -1,0 +1,19 @@
+{
+  "extraKnownMarketplaces": {
+    "family-fraud-tools": {
+      "source": {
+        "source": "directory",
+        "path": "./marketplace"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "superpowers@family-fraud-tools": true,
+    "arc42-toolkit@family-fraud-tools": true
+  },
+  "permissions": {
+    "deny": [
+      "Bash(gh pr review:*)"
+    ]
+  }
+}

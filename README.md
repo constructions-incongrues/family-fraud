@@ -80,6 +80,16 @@ uv run --locked coverage run -m pytest && uv run --locked coverage report
 
 Les versions sont faites par release-please, à partir des messages de commit : après chaque fusion sur `main`, il tient à jour une pull request de version (numéro et `CHANGELOG.md`). La fusionner publie la version sur GitHub. Une version n'est finie qu'avec ses nouveautés : quelques lignes pour qui écrit des thèmes, ajoutées en tête de la version publiée (`gh release edit`). Elle ne porte jamais de ROM, ni rien d'extrait du jeu.
 
+Avec Claude Code, le dépôt déclare ses plugins dans `.claude/settings.json`, depuis son propre catalogue `marketplace/`, chacun fixé à un commit : superpowers et arc42-toolkit. Claude Code ne les installe pas seul ; une fois par plugin, après avoir accepté de faire confiance au dossier :
+
+```bash
+claude plugin install superpowers@family-fraud-tools --scope project
+```
+
+```bash
+claude plugin install arc42-toolkit@family-fraud-tools --scope project
+```
+
 Les conventions du dépôt sont décidées dans `docs/adr/engineering/` ; `AGENTS.md` en donne le résumé.
 
 ## Licence
