@@ -78,6 +78,8 @@ uv run --locked coverage run -m pytest && uv run --locked coverage report
 
 `selftest`, plus haut, reste la vérification de l'aller-retour complet sur le vrai jeu.
 
+Les versions sont faites par release-please, à partir des messages de commit : après chaque fusion sur `main`, il tient à jour une pull request de version (numéro et `CHANGELOG.md`). La fusionner publie la version sur GitHub. Une version n'est finie qu'avec ses nouveautés : quelques lignes pour qui écrit des thèmes, ajoutées en tête de la version publiée (`gh release edit`). Elle ne porte jamais de ROM, ni rien d'extrait du jeu.
+
 Les conventions du dépôt sont décidées dans `docs/adr/engineering/` ; `AGENTS.md` en donne le résumé.
 
 ## Licence
