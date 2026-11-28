@@ -1,0 +1,23 @@
+# Dependency updates (ADR-0018). Ecosystems follow from tracked files: package.json (npm),
+# pyproject.toml and uv.lock (uv), .github/workflows (github-actions). mise.toml is moved by hand (ADR-0025).
+# Seven days, not the three of ADR-0018 rule 2: at least three, and what zizmor asks for.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
