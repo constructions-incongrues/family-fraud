@@ -580,7 +580,8 @@ def patch_contestants(rom, paths):
         old = []
         for k in (k for person in PERSON_POSES for k in person):
             off, w, h = frames[k]
-            old += [x & 0x1FF for x in struct.unpack_from('<%dH' % (w * h), rom, off) if x and x & 0x1FF not in old]
+            for x in struct.unpack_from('<%dH' % (w * h), rom, off):
+                if x and x & 0x1FF not in old: old.append(x & 0x1FF)   # each sprite once, even if a pose repeats it
         spare = [c for c in old if tile_at(c, 1, 1) + 32 <= len(data)]
         assert len(spare) >= 8 * n, 'not enough sprites in scene %05x' % block
         shared = [spare[8*i:8*i + 8] for i in range(n)]    # eight sprites per picture, shared by all its poses
