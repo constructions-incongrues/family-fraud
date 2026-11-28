@@ -145,6 +145,8 @@ agent is left to choose between them.
 
 **Not followed yet on the day of this ruling.** `openspec/` exists, but `openspec/config.yaml` says `schema: spec-driven`, the schema is not copied into `openspec/schemas/spec-driven-with-adr/`, and no change has ever been written: the whole generator was built in conversation. Still to do: copy the schema pinned to a commit, write that commit here, apply the three adjustments above, and set `schema:` in `openspec/config.yaml`.
 
+**Installed on 2026-11-28 (rule 3).** `openspec/schemas/spec-driven-with-adr/` is copied from `intent-driven-dev/openspec-schemas` at commit `4bb6de2f57c9275a18a4106341fe4632f5026ac6`, each file checked against its git blob hash. The three adjustments are applied in `schema.yaml` and `templates/adr.md`, and listed in the header of `schema.yaml`. The skills in `skills.txt` are not installed.
+
 ## Consequences
 
 ### Positive
