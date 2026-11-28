@@ -54,6 +54,14 @@ Fabriquer un jeu ne demande que Python 3. Travailler sur le dépôt demande auss
 mise install --locked
 ```
 
+Les crochets git du dépôt vérifient chaque commit avant qu'il existe. Ils ne s'activent pas au clonage ; une fois par clone :
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Un message de commit suit [Conventional Commits](https://www.conventionalcommits.org/fr/), en français, avec la portée `generator` (le code qui fabrique une ROM), `theme` (l'édition Family Fraud) ou aucune : `feat(generator): accents dans les réponses`.
+
 Les conventions du dépôt sont décidées dans `docs/adr/engineering/` ; `AGENTS.md` en donne le résumé.
 
 ## Licence
