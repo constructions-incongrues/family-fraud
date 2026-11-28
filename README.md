@@ -46,6 +46,16 @@ python3 spike/familyfraud.py selftest "Family Feud (USA).sfc"
 
 Extrait le jeu, le refabrique et compare : les questions, textes, musiques, sons, décors, images et couleurs doivent revenir identiques.
 
+## Contribuer
+
+Fabriquer un jeu ne demande que Python 3. Travailler sur le dépôt demande aussi [mise](https://mise.jdx.dev), qui installe les outils de contrôle aux versions et empreintes fixées dans `mise.toml` et `mise.lock` :
+
+```bash
+mise install --locked
+```
+
+Les conventions du dépôt sont décidées dans `docs/adr/engineering/` ; `AGENTS.md` en donne le résumé.
+
 ## Licence
 
 Le code et le thème Family Fraud sont sous licence MIT (voir `LICENSE`), © Constructions Incongrues. Cette licence ne couvre ni le jeu d'origine ni ce qui en est tiré, dont le décor `themes/fraud/screens/studio.png`.

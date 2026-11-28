@@ -1,0 +1,10 @@
+# Outils hors gestionnaire de paquets (ADR-0025). Versions déplacées à la main ;
+# mise.lock bouge dans la même pull request.
+[settings]
+lockfile = true
+
+[tools]
+gitleaks = "8.30.1"
+grype = "0.122.1"
+syft = "1.57.2"
+zizmor = "1.33.1"
