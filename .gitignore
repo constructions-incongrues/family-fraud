@@ -8,7 +8,8 @@ themes/original/
 
 # Notes de travail privées
 .nanopm/
-.claude/
+.claude/*
+!.claude/settings.json
 CONTEXT.md
 
 __pycache__/

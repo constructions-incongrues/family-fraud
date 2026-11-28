@@ -1,0 +1,27 @@
+{
+ "name": "family-fraud-tools",
+ "owner": {
+  "name": "Constructions Incongrues"
+ },
+ "description": "Plugins Claude Code du dépôt Family Fraud, chacun fixé à un commit (ADR-0017)",
+ "plugins": [
+  {
+   "name": "superpowers",
+   "source": {
+    "source": "github",
+    "repo": "obra/superpowers",
+    "sha": "22f0b463e7a5e579904dd6211a520321035526f7"
+   },
+   "description": "v7.0.2: test-driven-development, verification-before-completion, finishing-a-development-branch"
+  },
+  {
+   "name": "arc42-toolkit",
+   "source": {
+    "source": "github",
+    "repo": "MSiccDev/arc42-toolkit",
+    "sha": "97492c34cdbdb87dc6ea97ae6edbd9673167aed5"
+   },
+   "description": "one skill per arc42 section, and arc42-review"
+  }
+ ]
+}
