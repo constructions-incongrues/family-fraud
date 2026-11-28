@@ -85,8 +85,9 @@ def encode(rom, text):
     """Encode one entry in the fewest bits: a shortest path over (position, case lock on/off).
     Lower-case letters cost a SHIFT (next character only) or a pair of LOCK toggles."""
     codes, toks, _ = tables(rom)
-    cost = {t: LENS[k] for k, t in enumerate(toks)}; code = {t: k for k, t in reversed(list(enumerate(toks)))}
+    code = {t: k for k, t in reversed(list(enumerate(toks)))}; cost = {t: LENS[k] for t, k in code.items()}   # a repeated token: its shortest code
     words = [t for t in toks if t not in ('SHIFT', 'LOCK')]
+    cased = [t for t in words if '\0' not in t]                          # the decoder ends at NUL, whatever the case
     low = lambda ch: ' ' if ch == '-' else chr(ord(ch) | 0x20)          # what the game shows for ch under SHIFT/LOCK
     s = normalize(text) + '\0'; n = len(s); INF = 1 << 30
     best = {(n, 0): (0, None)}                                           # must finish with the lock off
@@ -99,10 +100,10 @@ def encode(rom, text):
                 nxt = best.get((i + len(t), lock))
                 if nxt is None: continue
                 if lock:
-                    if normalize(''.join(low(c) for c in t)) == seg: opts.append((cost[t] + nxt[0], [code[t]], (i + len(t), 1)))
+                    if t in cased and normalize(''.join(low(c) for c in t)) == seg: opts.append((cost[t] + nxt[0], [code[t]], (i + len(t), 1)))
                 else:
                     if t == seg: opts.append((cost[t] + nxt[0], [code[t]], (i + len(t), 0)))
-                    if normalize(low(t[0]) + t[1:]) == seg and t != seg:
+                    if t in cased and normalize(low(t[0]) + t[1:]) == seg and t != seg:
                         opts.append((cost['SHIFT'] + cost[t] + nxt[0], [code['SHIFT'], code[t]], (i + len(t), 0)))
             if opts: best[(i, lock)] = min(opts, key=lambda o: o[0])
         for lock in (0, 1):                                              # toggling the lock at this position
