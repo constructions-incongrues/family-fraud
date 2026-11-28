@@ -1,4 +1,5 @@
 {
+ "$schema": "../../theme.schema.json",
  "name": "Family Fraud",
  "questions": {
   "main": [

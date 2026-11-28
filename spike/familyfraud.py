@@ -3,6 +3,8 @@
   familyfraud.py extract  ORIGINAL.sfc THEME_DIR       write the ROM's questions, texts, music and screens as editable files
   familyfraud.py build    THEME_DIR ORIGINAL.sfc OUT.sfc
   familyfraud.py selftest ORIGINAL.sfc                 extract, rebuild, compare
+  familyfraud.py check    THEME_DIR                    validate a theme without building it
+  familyfraud.py schema                                print the JSON Schema of theme.json
 
 THEME_DIR/theme.json (every key optional; a value may be inline data or the name of a JSON file beside it):
   "questions": {"main": [...], "fast_money": [...]}  each {"q": "CITEZ ...", "answers": [["RAT", 40], ["GOELAND/MOUETTE", 10]]}
@@ -841,6 +843,94 @@ def patch_settings(rom, orig, settings):
         rom[PATCH_AREA:PATCH_AREA+len(code)] = code
         rom[BOOT_CALL:BOOT_CALL+4] = bytes([0x22, PATCH_AREA & 0xFF, PATCH_AREA >> 8, 0x01])   # jsl $01EE00
 
+# ---------------------------------------------------------------- the theme format (ADR-0005)
+# theme.schema.json is derived from these models (`familyfraud.py schema`); the models are authoritative.
+from typing import Annotated
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, field_validator
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+class Question(Strict):
+    q: str = Field(min_length=1, description='the question, in capitals; É È Ê À Ç Ù Â Î Ô Û are kept')
+    answers: list[tuple[str, int]] = Field(min_length=1, description='[answer, points]; "/" separates accepted variants')
+    keep_case: bool = Field(False, description='keep lower-case letters in answers, as the original marks some')
+
+class Questions(Strict):
+    main: list[Question] = Field(min_length=1, max_length=F.N_A, description='main rounds')
+    fast_money: list[Question] | None = Field(None, max_length=F.N_B, description='Fast Money; absent: the main list is reused')
+
+class Settings(Strict):
+    answer_seconds: int | None = Field(None, ge=1, le=99, description='time allowed to type an answer')
+    main_theme: bool | None = None
+    think_music: bool | None = None
+    timer: bool | None = None
+    bullseye_round: bool | None = None
+
+FileName = Annotated[str, Field(min_length=1, description='a file beside theme.json')]
+QuestionsData = Questions | list[Question]
+TextsData = dict[str, str]
+PalettesData = dict[str, list[list[str] | None]]   # None: a row the screen does not use
+InstrumentsData = list[Annotated[list[int], Field(min_length=8, max_length=8)]]
+
+class Theme(Strict):
+    model_config = ConfigDict(extra='forbid', title='Family Fraud theme', populate_by_name=True)
+    schema_: str | None = Field(None, alias='$schema')
+    name: str | None = None
+    questions: FileName | QuestionsData | None = None
+    questions2: list[Question] | None = Field(None, description='deprecated: Fast Money when "questions" is a list')
+    settings: Settings | None = None
+    family_names: list[Annotated[str, Field(min_length=1, max_length=10)]] | None = Field(None, min_length=8, max_length=8)
+    texts: FileName | TextsData | None = Field(None, description='interface text by ROM offset, same length or shorter')
+    screens: dict[str, FileName] = Field({}, description='background layers: ' + ', '.join(SCREENS))
+    palettes: FileName | PalettesData | None = None
+    tiles: dict[str, FileName] = Field({}, description='tile sheets: ' + ', '.join(list(TILESETS) + list(PACKED)))
+    sign: FileName | None = None
+    logo: FileName | None = None
+    contestants: list[FileName] | None = Field(None, min_length=1, max_length=2)
+    sounds: dict[str, FileName] | None = Field(None, description='sample number -> mono WAV')
+    instruments: FileName | InstrumentsData | None = None
+    music: dict[str, str] | None = Field(None, description='song number -> MIDI file, or a melody such as "C4 D4 E4:2 R"')
+
+    @field_validator('screens')
+    @classmethod
+    def known_screens(cls, v):
+        bad = set(v) - set(SCREENS); assert not bad, 'unknown screen(s): %s; known: %s' % (', '.join(sorted(bad)), ', '.join(SCREENS))
+        return v
+
+    @field_validator('tiles')
+    @classmethod
+    def known_tiles(cls, v):
+        bad = set(v) - set(TILESETS) - set(PACKED); assert not bad, 'unknown tile sheet(s): %s' % ', '.join(sorted(bad))
+        return v
+
+    @field_validator('sounds', 'music')
+    @classmethod
+    def numbered(cls, v):
+        assert v is None or all(k.isdigit() for k in v), 'keys are numbers written as text, such as "13"'
+        return v
+
+def read_theme(theme_dir):
+    """theme.json and every JSON file it names, validated; every other file it names must exist.
+    -> the theme as a dict, with JSON files already loaded. Exits with one line per problem."""
+    path = os.path.join(theme_dir, 'theme.json'); problems = []
+    try:
+        theme = Theme.model_validate(json.load(open(path, encoding='utf-8'))).model_dump(exclude_none=True, exclude={'schema_'})
+    except (OSError, ValueError) as e:
+        errors = e.errors() if isinstance(e, ValidationError) else [{'loc': (), 'msg': str(e)}]
+        sys.exit('\n'.join('%s: %s: %s' % (path, '.'.join(map(str, x['loc'])) or '-', x['msg']) for x in errors))
+    for key, shape in (('questions', QuestionsData), ('texts', TextsData), ('palettes', PalettesData), ('instruments', InstrumentsData)):
+        if isinstance(theme.get(key), str):
+            f = os.path.join(theme_dir, theme[key])
+            try: theme[key] = TypeAdapter(shape).dump_python(TypeAdapter(shape).validate_json(open(f, 'rb').read()))
+            except OSError: problems.append('%s: file not found' % f)
+            except ValidationError as e: problems += ['%s: %s: %s' % (f, '.'.join(map(str, x['loc'])), x['msg']) for x in e.errors()]
+    named = [theme.get('sign'), theme.get('logo')] + theme.get('contestants', []) + list(theme['screens'].values()) + list(theme['tiles'].values())
+    named += list(theme.get('sounds', {}).values()) + [v for v in theme.get('music', {}).values() if v.lower().endswith(('.mid', '.midi'))]
+    problems += ['%s: file not found' % os.path.join(theme_dir, f) for f in named if f and not os.path.exists(os.path.join(theme_dir, f))]
+    if problems: sys.exit('\n'.join(problems))
+    return theme
+
 # ---------------------------------------------------------------- build, extract, self-test
 def load(rom_path):
     rom = open(rom_path, 'rb').read()
@@ -848,9 +938,9 @@ def load(rom_path):
     return rom
 
 def build(theme_dir, rom_path, out_path):
-    theme = json.load(open(os.path.join(theme_dir, 'theme.json')))
+    theme = read_theme(theme_dir)
     inside = lambda name: os.path.join(theme_dir, name)
-    data = lambda key: json.load(open(inside(theme[key]))) if isinstance(theme[key], str) else theme[key]
+    data = lambda key: theme[key]                        # read_theme has loaded the JSON files a theme names
     orig = load(rom_path); rom = bytearray(orig); done = []
     if theme.get('questions'):
         q = data('questions'); q = q if isinstance(q, dict) else {'main': q, 'fast_money': theme.get('questions2')}
@@ -945,4 +1035,6 @@ if __name__ == '__main__':
     if cmd == 'extract': extract(*sys.argv[2:4])
     elif cmd == 'selftest': selftest(sys.argv[2])
     elif cmd == 'build': build(*sys.argv[2:5])
+    elif cmd == 'check': read_theme(sys.argv[2]); print('%s: theme ok' % sys.argv[2])
+    elif cmd == 'schema': print(json.dumps(Theme.model_json_schema(by_alias=True), indent=1, ensure_ascii=False))
     else: sys.exit(__doc__)

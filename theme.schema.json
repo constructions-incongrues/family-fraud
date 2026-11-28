@@ -1,0 +1,433 @@
+{
+ "$defs": {
+  "Question": {
+   "additionalProperties": false,
+   "properties": {
+    "q": {
+     "description": "the question, in capitals; É È Ê À Ç Ù Â Î Ô Û are kept",
+     "minLength": 1,
+     "title": "Q",
+     "type": "string"
+    },
+    "answers": {
+     "description": "[answer, points]; \"/\" separates accepted variants",
+     "items": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "type": "array"
+     },
+     "minItems": 1,
+     "title": "Answers",
+     "type": "array"
+    },
+    "keep_case": {
+     "default": false,
+     "description": "keep lower-case letters in answers, as the original marks some",
+     "title": "Keep Case",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "q",
+    "answers"
+   ],
+   "title": "Question",
+   "type": "object"
+  },
+  "Questions": {
+   "additionalProperties": false,
+   "properties": {
+    "main": {
+     "description": "main rounds",
+     "items": {
+      "$ref": "#/$defs/Question"
+     },
+     "maxItems": 1536,
+     "minItems": 1,
+     "title": "Main",
+     "type": "array"
+    },
+    "fast_money": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Question"
+       },
+       "maxItems": 512,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Fast Money; absent: the main list is reused",
+     "title": "Fast Money"
+    }
+   },
+   "required": [
+    "main"
+   ],
+   "title": "Questions",
+   "type": "object"
+  },
+  "Settings": {
+   "additionalProperties": false,
+   "properties": {
+    "answer_seconds": {
+     "anyOf": [
+      {
+       "maximum": 99,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "time allowed to type an answer",
+     "title": "Answer Seconds"
+    },
+    "main_theme": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Main Theme"
+    },
+    "think_music": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Think Music"
+    },
+    "timer": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Timer"
+    },
+    "bullseye_round": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bullseye Round"
+    }
+   },
+   "title": "Settings",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "properties": {
+  "$schema": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "$Schema"
+  },
+  "name": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Name"
+  },
+  "questions": {
+   "anyOf": [
+    {
+     "description": "a file beside theme.json",
+     "minLength": 1,
+     "type": "string"
+    },
+    {
+     "$ref": "#/$defs/Questions"
+    },
+    {
+     "items": {
+      "$ref": "#/$defs/Question"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Questions"
+  },
+  "questions2": {
+   "anyOf": [
+    {
+     "items": {
+      "$ref": "#/$defs/Question"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "deprecated: Fast Money when \"questions\" is a list",
+   "title": "Questions2"
+  },
+  "settings": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/Settings"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "family_names": {
+   "anyOf": [
+    {
+     "items": {
+      "maxLength": 10,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 8,
+     "minItems": 8,
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Family Names"
+  },
+  "texts": {
+   "anyOf": [
+    {
+     "description": "a file beside theme.json",
+     "minLength": 1,
+     "type": "string"
+    },
+    {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "interface text by ROM offset, same length or shorter",
+   "title": "Texts"
+  },
+  "screens": {
+   "additionalProperties": {
+    "description": "a file beside theme.json",
+    "minLength": 1,
+    "type": "string"
+   },
+   "default": {},
+   "description": "background layers: studio, options, question, family",
+   "title": "Screens",
+   "type": "object"
+  },
+  "palettes": {
+   "anyOf": [
+    {
+     "description": "a file beside theme.json",
+     "minLength": 1,
+     "type": "string"
+    },
+    {
+     "additionalProperties": {
+      "items": {
+       "anyOf": [
+        {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Palettes"
+  },
+  "tiles": {
+   "additionalProperties": {
+    "description": "a file beside theme.json",
+    "minLength": 1,
+    "type": "string"
+   },
+   "default": {},
+   "description": "tile sheets: game_tiles_1, question_frames, game_tiles_2, title_coin, font_title, font_game, font_options, lineup_1, lineup_2, lineup_3, lineup_4, host",
+   "title": "Tiles",
+   "type": "object"
+  },
+  "sign": {
+   "anyOf": [
+    {
+     "description": "a file beside theme.json",
+     "minLength": 1,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Sign"
+  },
+  "logo": {
+   "anyOf": [
+    {
+     "description": "a file beside theme.json",
+     "minLength": 1,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Logo"
+  },
+  "contestants": {
+   "anyOf": [
+    {
+     "items": {
+      "description": "a file beside theme.json",
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 2,
+     "minItems": 1,
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Contestants"
+  },
+  "sounds": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "description": "a file beside theme.json",
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "sample number -> mono WAV",
+   "title": "Sounds"
+  },
+  "instruments": {
+   "anyOf": [
+    {
+     "description": "a file beside theme.json",
+     "minLength": 1,
+     "type": "string"
+    },
+    {
+     "items": {
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 8,
+      "minItems": 8,
+      "type": "array"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Instruments"
+  },
+  "music": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "song number -> MIDI file, or a melody such as \"C4 D4 E4:2 R\"",
+   "title": "Music"
+  }
+ },
+ "title": "Family Fraud theme",
+ "type": "object"
+}

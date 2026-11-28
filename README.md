@@ -8,14 +8,14 @@ Le dépôt contient aussi un premier thème, `themes/fraud/`, en français.
 
 ## Ce qu'il faut
 
-- Python 3, sans rien installer d'autre.
+- [uv](https://docs.astral.sh/uv/), qui installe Python 3.12 ou plus et la seule dépendance du générateur, pydantic, aux versions du verrou `uv.lock`.
 - Votre copie du jeu : 512 Ko, SHA-1 `3f20c2c8749ccee3a53732b41ae026bf3aaa2158`.
 - Un émulateur. Seul [ares](https://ares-emu.net) a été essayé.
 
 ## Fabriquer un jeu
 
 ```bash
-python3 spike/familyfraud.py build themes/fraud "Family Feud (USA).sfc" build/family-fraud.sfc
+uv run --locked spike/familyfraud.py build themes/fraud "Family Feud (USA).sfc" build/family-fraud.sfc
 ```
 
 Le décor du studio du thème (`themes/fraud/screens/studio.png`) est celui du jeu d'origine, retouché pour porter l'enseigne FRAUD.
@@ -23,7 +23,7 @@ Le décor du studio du thème (`themes/fraud/screens/studio.png`) est celui du j
 ## Partir du jeu d'origine
 
 ```bash
-python3 spike/familyfraud.py extract "Family Feud (USA).sfc" themes/original
+uv run --locked spike/familyfraud.py extract "Family Feud (USA).sfc" themes/original
 ```
 
 Cette commande écrit tout le contenu du jeu en fichiers modifiables : questions, textes, couleurs, décors, planches d'images, musiques en MIDI, sons en WAV. Copiez ce qui vous intéresse dans votre propre thème et modifiez-le. Ce dossier contient les textes et les images du jeu : gardez-le pour vous.
@@ -33,22 +33,30 @@ Cette commande écrit tout le contenu du jeu en fichiers modifiables : questions
 Un thème est un dossier avec un fichier `theme.json`. Toutes les clés sont facultatives ; ce qui n'est pas précisé reste comme dans le jeu d'origine. La liste complète des clés s'affiche en lançant l'outil sans argument :
 
 ```bash
-python3 spike/familyfraud.py
+uv run --locked spike/familyfraud.py
 ```
 
-Le plus simple est de copier `themes/fraud/` et de changer les questions.
+Le plus simple est de copier `themes/fraud/` et de changer les questions. Son `theme.json` commence par `"$schema": "../../theme.schema.json"` : un éditeur qui lit les schémas JSON (VS Code, par exemple) signale alors une clé inconnue ou une valeur hors limites pendant la frappe. Gardez cette ligne, en ajustant le chemin si votre thème est ailleurs.
+
+Pour vérifier un thème sans fabriquer de jeu ni avoir la ROM sous la main :
+
+```bash
+uv run --locked spike/familyfraud.py check themes/mon-theme
+```
+
+Chaque problème sort sur une ligne qui nomme le fichier et la clé : une clé inconnue, une valeur hors limites, un fichier introuvable.
 
 ## Vérifier l'outil
 
 ```bash
-python3 spike/familyfraud.py selftest "Family Feud (USA).sfc"
+uv run --locked spike/familyfraud.py selftest "Family Feud (USA).sfc"
 ```
 
 Extrait le jeu, le refabrique et compare : les questions, textes, musiques, sons, décors, images et couleurs doivent revenir identiques.
 
 ## Contribuer
 
-Fabriquer un jeu ne demande que Python 3. Travailler sur le dépôt demande aussi [mise](https://mise.jdx.dev), qui installe les outils de contrôle aux versions et empreintes fixées dans `mise.toml` et `mise.lock` :
+Travailler sur le dépôt demande aussi [mise](https://mise.jdx.dev), qui installe les outils de contrôle aux versions et empreintes fixées dans `mise.toml` et `mise.lock` :
 
 ```bash
 mise install --locked
@@ -62,7 +70,7 @@ git config core.hooksPath .githooks
 
 Un message de commit suit [Conventional Commits](https://www.conventionalcommits.org/fr/), en français, avec la portée `generator` (le code qui fabrique une ROM), `theme` (l'édition Family Fraud) ou aucune : `feat(generator): accents dans les réponses`.
 
-Les tests n'ont pas besoin du jeu : ils travaillent sur des données fabriquées pour eux. [uv](https://docs.astral.sh/uv/) installe pytest et coverage aux versions du verrou `uv.lock` :
+Les tests n'ont pas besoin du jeu : ils travaillent sur des données fabriquées pour eux. [uv](https://docs.astral.sh/uv/) installe aussi pytest et coverage :
 
 ```bash
 uv run --locked coverage run -m pytest && uv run --locked coverage report
