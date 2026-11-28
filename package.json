@@ -1,0 +1,10 @@
+{
+  "name": "family-fraud",
+  "private": true,
+  "description": "Outillage ontrack du dépôt ; le générateur lui-même est en Python, sans dépendance.",
+  "license": "MIT",
+  "devDependencies": {
+    "@trivoallan/ontrack": "^0.7.0",
+    "engineering": "npm:@trivoallan/ontrack-engineering@^0.7.0"
+  }
+}
