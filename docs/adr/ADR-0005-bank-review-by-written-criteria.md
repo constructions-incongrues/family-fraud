@@ -2,7 +2,7 @@
 adr: ADR-0005
 slug: bank-review-by-written-criteria
 title: Proposed banks are reviewed against written criteria, and unresolved findings block the merge
-status: proposed
+status: accepted
 date: 2026-11-29
 authors: [Tristan Rivoallan]
 supersedes: []
@@ -12,7 +12,7 @@ supersedes: []
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 

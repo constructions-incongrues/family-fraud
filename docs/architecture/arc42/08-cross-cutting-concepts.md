@@ -50,6 +50,12 @@ flowchart LR
 
 Les questions vivent dans des banques (`banks/<langue>/<nom>.json`, ADR-0001 du dépôt), qu'un thème choisit et que `read_theme` fusionne avant tout le reste : `build` ne voit qu'une liste de questions, comme avant. La langue du thème (`fr` par défaut, ou `en`) décide des accents : en français, les dix capitales accentuées sont dessinées à la place de signes que les questions françaises n'emploient donc pas ; en anglais, la police reste celle d'origine et ces signes restent disponibles. Les réponses se tapent sur une grille de lettres et de chiffres : elles n'ont ni ponctuation, ni minuscules.
 
+## Curation des banques
+
+Deux niveaux de règles. Les règles mécaniques (forme, caractères, capitales, six réponses au Fast Money) sont dans le modèle `Bank` : `check` et le pipeline les appliquent et bloquent. Les critères de jouabilité (question de sondage, réponses courtes à taper, variantes, points, rien du jeu d'origine, doublons de sens) sont écrits dans `banks/GUIDE.md` et jugés par une relecture : celle de la skill `bank-curation`, lancée par le mainteneur. Un défaut devient un commentaire de ligne qui cite son critère ; le ruleset de `main` exige que ces fils soient résolus avant la fusion, et l'agent n'approuve jamais (ADR-0005 du dépôt). Les doublons de sens conseillent sans bloquer. La comparaison avec le jeu d'origine ne se fait que sur une machine qui l'a extrait, et n'en cite jamais le texte.
+
+Les banques sont communes et publiées sous CC BY-SA 4.0 ; le code reste sous MIT (ADR-0004 du dépôt). `source` dit d'où viennent les points, `authors` qui a écrit, agent compris.
+
 ## Erreurs
 
 Une erreur de thème sort sur une ligne qui nomme le fichier et la clé, avant toute écriture. Une erreur de place sort avec le nom de l'élément et le dépassement.

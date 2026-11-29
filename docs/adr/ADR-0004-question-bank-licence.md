@@ -2,7 +2,7 @@
 adr: ADR-0004
 slug: question-bank-licence
 title: Question banks under CC BY-SA 4.0
-status: proposed
+status: accepted
 date: 2026-11-29
 authors: [Tristan Rivoallan]
 supersedes: []
@@ -12,7 +12,7 @@ supersedes: []
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 

@@ -17,7 +17,9 @@ flowchart TB
 | Brique | Rôle | Interface |
 |---|---|---|
 | `familyfraud.py` | Lit un thème, applique chaque élément, extrait un jeu, vérifie l'aller-retour. Deux tiers du code. | Ligne de commande ; `read_theme`, `build`, `extract`, `selftest`. |
-| `banks/<langue>/*.json` | Les banques de questions, partagées entre thèmes ; validées par le modèle `Bank` de `familyfraud.py`, sans la ROM. | Format décrit par `bank.schema.json`. |
+| `banks/<langue>/*.json` | Les banques de questions, partagées entre thèmes ; validées par le modèle `Bank` de `familyfraud.py`, sans la ROM. Sous licence CC BY-SA 4.0 (ADR-0004 du dépôt). | Format décrit par `bank.schema.json`. |
+| `banks/GUIDE.md` | Les critères de jouabilité d'une question, numérotés C1 à C6 ; ce qu'une relecture cite. | Lu par les personnes et par la skill. |
+| `.claude/skills/bank-curation/` | Skill Claude Code : écrire des questions (l'agent propose, la personne donne les points), relire une banque, relire une pull request de banque. Ne touche pas au générateur. | Gestes décrits dans son `SKILL.md`. |
 | `ffcodec.py` | Encode et décode une question, ajuste la table de jetons, calcule la somme de contrôle. | `decode`, `encode`, `best_tokens`, `write_tables`, `entry_offset`, `fix_checksum`. |
 | `ffpack.py` | Décompacte et compacte un bloc d'images. | `unpack`, `pack`, `find_blocks`. |
 | `ffmusic.py` | Lit la table des chansons et leurs motifs. | `songs`, `parse_song`, `parse_pattern`. |
