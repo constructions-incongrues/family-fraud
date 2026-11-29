@@ -41,6 +41,12 @@ def test_the_game_code_is_its_twin_in_size_and_place():
     assert bytes([0x28, 0xA9, 0x00, 0x8F, 0x00, 0x43, 0x00, 0x6B]) in code        # plp, the replaced instruction, rtl
 
 
+def test_family_2_is_copied_to_row_4_unless_the_theme_draws_contestants():
+    row4_store = bytes([0x8F]) + (G.ROW4 + 2).to_bytes(3, "little")         # sta to row 4, slot 1
+    assert row4_store in G.family_colour_code() and row4_store not in G.family_colour_code(row4=False)
+    assert len(G.family_colour_code()) + G.FAMILY_CODE <= 0x10000
+
+
 def hook_rom():
     rom = bytearray(0x80000)
     rom[G.COLOUR_HOOK:G.COLOUR_HOOK + 5] = bytes.fromhex("a9008d0043")
@@ -54,6 +60,8 @@ def test_patch_family_colours_hooks_the_colour_transfer():
     assert rom[G.COLOUR_HOOK:G.COLOUR_HOOK + 5] == bytes([0x22, G.FAMILY_CODE & 0xFF, G.FAMILY_CODE >> 8, 0x01, 0xEA])
     code = G.family_colour_code()
     assert rom[G.FAMILY_CODE:G.FAMILY_CODE + len(code)] == code
+    rom = bytearray(orig); G.patch_family_colours(rom, orig, row4=False)
+    assert rom[G.FAMILY_CODE:G.FAMILY_CODE + len(code) - 1] != code[:-1]
 
 
 def test_patch_family_colours_refuses_an_unexpected_game():

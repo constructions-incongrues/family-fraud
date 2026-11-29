@@ -17,7 +17,7 @@ Relevé sur des sauvegardes d'ares (`ffstate.py`, mémoire vive à l'octet `0x28
 | `$043F` | Secondes restantes pour répondre, en décimal codé (`0x45` = 45) |
 | `$0AA2`, `$0AA4`, `$0AA6` | Banque de la manche, score de la famille 1, score de la famille 2, en décimal codé sur 16 bits |
 
-Dans une partie à deux familles, la famille 2 est dessinée sur l'écran des noms avec la rangée de sprites 4, pas la rangée 0 : le programme ne la recolore pas.
+Dans une partie à deux familles, la famille 2 est dessinée avec la rangée de sprites 4 (`$03B4`), aux mêmes cases que la rangée 0 : le programme y recopie ses couleurs quand `$08DF` n'est pas nul. Les thèmes qui dessinent leurs candidats occupent les rangées 4 et 5 ; la recopie est alors coupée.
 
 Méthode : prendre une sauvegarde à chaque moment où une seule famille est concernée (écran des noms, réponse, total), puis chercher les octets égaux pour une famille et différents pour l'autre.
 

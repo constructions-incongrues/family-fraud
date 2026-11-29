@@ -102,7 +102,7 @@ uv run --locked generator/familyfraud.py look DUPONT "Family Feud (USA).sfc" dup
 
 L'image montre les planches de la première famille dans les couleurs que le jeu donnera à « DUPONT ».
 
-Au face-à-face, les deux candidats partagent la même rangée de couleurs : ils portent les couleurs de la dernière famille qui a eu la main. Dans une partie à deux familles, la famille 2 garde ses couleurs d'origine.
+Au face-à-face, les deux candidats partagent la même rangée de couleurs : ils portent les couleurs de la dernière famille qui a eu la main. Si le thème dessine ses propres candidats (`contestants`), la famille 2 d'une partie à deux familles garde ses couleurs d'origine.
 
 ## Vérifier l'outil
 

@@ -901,6 +901,7 @@ COLOUR_HOOK = 0x13D7                                    # first instruction of $
 FAMILY_CODE = PATCH_AREA + 0x40                          # after the option code
 SKIN, HAIR = (1, 2, 3, 4), (6, 7, 8, 9)                  # darkest first
 ROW0 = 0x7E0334                                          # colour 0 of sprite row 0 in the copy
+ROW4 = ROW0 + 0x80                                       # sprite row 4: family 2's line-up in a two-family game
 
 def xorshift16(h):
     h ^= (h << 7) & 0xFFFF; h ^= h >> 9; return h ^ (h << 8) & 0xFFFF
@@ -922,10 +923,14 @@ def family_colours(name):
         for slot in reversed(part): out[slot] = c; c = darker(c)
     return out
 
-def family_colour_code():
+def family_colour_code(row4=True):
     """Called with jsl from the colour transfer, every frame: draws the shown family's skin and hair from its name
-    into the colour copy, then does the instruction it replaced and returns. The Python twin is family_colours."""
-    slot = lambda i: '$%06x' % (ROW0 + 2 * i)
+    into the colour copy, then does the instruction it replaced and returns. The Python twin is family_colours.
+    row4: also copy them to sprite row 4 while family 2 has control (a two-family game draws family 2 there);
+    off when a theme draws its own contestants, which take rows 4 and 5."""
+    slot = lambda i, row=ROW0: '$%06x' % (row + 2 * i)
+    copy4 = (['lda $7e08df', 'and #$00ff', 'beq family1']
+             + [l for i in SKIN + HAIR for l in ('lda %s' % slot(i), 'sta %s' % slot(i, ROW4))] + ['family1:']) if row4 else []
     def ramp(part):                                       # A = state; writes the part's ramp, keeps the state
         return (['jsr xorshift', 'pha', 'and #$7fff', 'ora #$2108', 'sta %s' % slot(part[-1])]
                 + [l for i in reversed(part[:-1]) for l in ('jsr darker', 'sta %s' % slot(i))] + ['pla'])
@@ -935,7 +940,7 @@ def family_colour_code():
             'letter:', 'lda $7e06f5,x', 'and #$00ff', 'beq hashed', 'pha',
             'lda $03,s'] + ['asl a', 'adc #$0000'] * 3 + ['eor $01,s', 'sta $03,s', 'pla', 'inx', 'dey', 'bne letter',
             'hashed:', 'pla', 'jsr xorshift', 'jsr xorshift', 'cmp #$0000', 'bne seeded', 'lda #$0001', 'seeded:']
-           + ramp(SKIN) + ramp(HAIR)
+           + ramp(SKIN) + ramp(HAIR) + copy4
            + ['ply', 'plx', 'pla', 'plp', 'lda #$00', 'sta $004300', 'rtl',
               'xorshift:', 'pha'] + ['asl a'] * 7 + ['eor $01,s', 'sta $01,s'] + ['lsr a'] * 9
            + ['eor $01,s', 'sta $01,s', 'xba', 'and #$ff00', 'eor $01,s', 'plx', 'rts',
@@ -951,9 +956,9 @@ def look(name, game, out):
     data = K.unpack(orig, PACKED['lineup_1'][0][0])[0]
     sheet_png(out, data, len(data) // 32, 4, colours); print('%s: the %s family' % (out, name.upper()))
 
-def patch_family_colours(rom, orig):
+def patch_family_colours(rom, orig, row4=True):
     assert orig[COLOUR_HOOK:COLOUR_HOOK + 5] == bytes.fromhex('a9008d0043'), 'colour transfer not where expected at %#x' % COLOUR_HOOK
-    code = family_colour_code()
+    code = family_colour_code(row4)
     assert set(orig[FAMILY_CODE:FAMILY_CODE + len(code)]) == {0xFF}, 'free space not where expected at %#x' % FAMILY_CODE
     rom[FAMILY_CODE:FAMILY_CODE + len(code)] = code
     rom[COLOUR_HOOK:COLOUR_HOOK + 5] = bytes([0x22, FAMILY_CODE & 0xFF, FAMILY_CODE >> 8, 0x01, 0xEA])   # jsl ; nop
@@ -1176,7 +1181,7 @@ def build(theme_dir, rom_path, out_path):
         patch_questions(rom, orig, q['main'], 'A', language); patch_questions(rom, orig, second, 'B', language)
         done.append('%d + %d questions' % (len(q['main']), len(second)))
     if theme.get('settings'): patch_settings(rom, orig, theme['settings']); done.append('settings')
-    if theme.get('settings', {}).get('family_colours') == 'name': patch_family_colours(rom, orig); done.append('family colours from names')
+    if theme.get('settings', {}).get('family_colours') == 'name': patch_family_colours(rom, orig, row4=not theme.get('contestants')); done.append('family colours from names')
     if theme.get('texts'): patch_texts(rom, orig, data('texts')); done.append('%d texts' % len(data('texts')))
     if theme.get('family_names'): patch_names(rom, theme['family_names']); done.append('family names')
     if theme.get('palettes'): patch_palettes(rom, data('palettes')); done.append('palettes')
