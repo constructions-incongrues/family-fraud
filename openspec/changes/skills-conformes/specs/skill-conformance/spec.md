@@ -1,0 +1,26 @@
+## ADDED Requirements
+
+### Requirement: Skills conformes à la spécification Agent Skills
+Chaque skill suivie par git dans `.claude/skills/` SHALL respecter la spécification Agent Skills : `name` égal au nom de son dossier, en minuscules, chiffres et tirets ; `description` d'au plus 1 024 caractères ; `allowed-tools`, s'il est présent, en liste séparée par des espaces ; un champ `compatibility` qui dit que la skill vit dans ce dépôt et ce qu'elle demande (outils, ROM, émulateur).
+
+#### Scenario: Skill conforme
+- **WHEN** on lance `skills-ref validate .claude/skills/bank-curation`
+- **THEN** la validation passe
+
+#### Scenario: Prérequis dits
+- **WHEN** on lit le frontmatter de `theme-curation`
+- **THEN** `compatibility` nomme ce dépôt, `uv`, `gh`, et la ROM et ares pour l'essai en jeu
+
+### Requirement: Validation dans les tests
+Les tests SHALL lancer `skills-ref validate` sur chaque skill suivie par git, pour que le pipeline refuse une skill non conforme.
+
+#### Scenario: Skill non conforme refusée
+- **WHEN** une pull request ajoute une skill dont `name` ne correspond pas à son dossier
+- **THEN** le contrôle `test` échoue et nomme la skill
+
+### Requirement: Guides hors des skills
+Les critères de curation SHALL rester dans `banks/GUIDE.md` et `themes/GUIDE.md`, source unique lisible sans agent ; une skill SHALL y renvoyer par leur chemin depuis la racine du dépôt, sans les recopier.
+
+#### Scenario: Critère changé une seule fois
+- **WHEN** un seuil change dans `banks/GUIDE.md`
+- **THEN** aucune skill n'a à être modifiée
