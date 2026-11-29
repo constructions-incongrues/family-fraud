@@ -642,6 +642,8 @@ BACK_PEOPLE = 0x4F
 LINEUP_SHEETS = ('lineup_3', 'lineup_1', 'lineup_2', 'lineup_4')   # Select position -> its sheet in "tiles"
 LINEUP_HEIGHTS = ((3, 4, 3, 4, 4), (3, 4, 3, 4, 3), (3, 4, 3, 4, 3), (3, 4, 3, 2, 3))   # rest pose of each person, in
                                                          # 16-pixel sprites: the line-up shows the top 16 h rows
+ABOVE_DESK = 3                                           # sprite rows of a line-up person above the desk; the
+                                                         # game draws the taller ones over it, so they stop there
 SPRITE_ROWS = 0xEA00                                     # sprite row r's 16 colours at 0xEA00 + 32 r
 
 def family_pictures(paths):
@@ -695,7 +697,7 @@ def patch_families(rom, orig, families):
                     if tile_at(c, tx, ty) + 32 <= len(data): data[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = bytes(32)
         drawn_here = {}
         for p, words in enumerate(rest):
-            words = [x & ~0x0E00 | row << 9 if x else 0 for x in words]
+            words = [x & ~0x0E00 | row << 9 if x and j < 2 * ABOVE_DESK else 0 for j, x in enumerate(words)]
             drawn_here[families[n][p]] = [x & 0x1FF for x in words if x]
             for k in [LINEUP_REST] + list(LINEUP_GESTURES):
                 off, w, h = frames[k + p]
@@ -1121,7 +1123,7 @@ def preview(theme_dir, out_dir, game=None):
         def colour(x, y, pal=pal, pix=pix, rows=None):
             v = pix[x // 32][y][x % 32] if rows is None or y < 16 * rows[x // 32] else 0
             return tuple(up(c) for c in pal[v - 1]) + (255,) if v else (0, 0, 0, 0)
-        jobs.append(('family-%d-line-up.png' % i, 5 * 32, 64, lambda x, y, c=colour, r=LINEUP_HEIGHTS[i - 1]: c(x, y, rows=r)))
+        jobs.append(('family-%d-line-up.png' % i, 5 * 32, 64, lambda x, y, c=colour, r=[min(h, ABOVE_DESK) for h in LINEUP_HEIGHTS[i - 1]]: c(x, y, rows=r)))
         jobs.append(('family-%d-face-off.png' % i, 5 * 32, 64, colour))
     for key, w, h in (('logo', 119, 66), ('sign', 32, 8)):
         if theme.get(key):

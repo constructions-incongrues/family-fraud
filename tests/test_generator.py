@@ -604,9 +604,9 @@ def families_rom(noise=True):
     for block, table, _, _ in G.FAMILIES:
         sprites = iter(SPRITES)
         packed = K.pack(data, header(2, TILES, [0])); rom[block:block + len(packed)] = packed
-        rest = [[next(sprites) for _ in range(6)] for _ in range(5)]
+        rest = [[next(sprites) for _ in range(8 if p == 1 else 6)] for p in range(5)]          # person 2 is taller
         gestures = [[r[:2] + [next(sprites) for _ in range(4)] for r in rest] for _ in range(4)]
-        pose_table(rom, table, [(1, 1, [SPRITES[-1]])] * 4 + [(2, 3, r) for r in rest] + [(2, 3, g) for gs in gestures for g in gs])
+        pose_table(rom, table, [(1, 1, [SPRITES[-1]])] * 4 + [(2, len(r) // 2, r) for r in rest] + [(2, 3, g) for gs in gestures for g in gs])
     return rom
 
 
@@ -648,13 +648,21 @@ def test_every_gesture_of_a_line_up_person_shows_the_person_at_rest(tmp_path):
     frames = G.scene_frames(rom, table); data = K.unpack(rom, block)[0]
     for p in range(5):
         rest = frame_words(rom, frames[G.LINEUP_REST + p])
-        assert {w >> 9 & 7 for w in rest} == {row}
-        assert all(frame_words(rom, frames[g + p]) == rest for g in G.LINEUP_GESTURES)
+        assert {w >> 9 & 7 for w in rest if w} == {row}
+        assert all(frame_words(rom, frames[g + p]) == rest[:6] for g in G.LINEUP_GESTURES)
         assert any(tile(data, rest[0] & 0x1FF)) and tile(data, rest[0] & 0x1FF) != tile(data, frame_words(rom, frames[G.LINEUP_REST + (p + 1) % 5])[0] & 0x1FF)
     body = frame_words(orig, G.scene_frames(orig, table)[G.LINEUP_GESTURES[0]])[2]
     assert not any(tile(data, body)) and frame_words(rom, frames[0]) == frame_words(orig, frames[0])   # gestures blanked, rest kept
     other = G.FAMILIES[1][0]
     assert K.unpack(rom, other)[0] == K.unpack(orig, other)[0]                                         # family 2 untouched
+
+
+def test_a_tall_line_up_person_stops_above_the_desk(tmp_path):
+    rom = families_rom(); orig = bytes(rom)
+    G.patch_families(rom, orig, [portraits(tmp_path, FIVE)])
+    frames = G.scene_frames(rom, G.FAMILIES[0][1])
+    words = frame_words(rom, frames[G.LINEUP_REST + 1])
+    assert len(words) == 8 and all(words[:6]) and words[6:] == [0, 0]
 
 
 def test_the_bodies_drawn_in_the_background_behind_a_theme_family_are_cleared(tmp_path):
