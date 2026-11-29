@@ -1,6 +1,6 @@
 # Guide de curation des banques
 
-Ce guide dit ce qui rend une question **jouable**. Il sert à qui écrit une banque, à qui en relit une, et à l'agent qui relit les pull requests : une relecture ne bloque que sur un critère de ce guide, cité par son numéro. Le ton, lui, est libre : chaque banque a le sien.
+Ce guide dit ce qui rend une question **jouable**, et ce qu'on évite d'y mettre. Il sert à qui écrit une banque, à qui en relit une, et à l'agent qui relit les pull requests : une relecture ne bloque que sur un critère de ce guide, cité par son numéro. Le ton, lui, est libre : chaque banque a le sien.
 
 Les règles mécaniques (capitales, caractères affichables, six réponses au Fast Money, forme du fichier) ne sont pas répétées ici : `check` les vérifie et le README les décrit, section « Les banques de questions ».
 
@@ -66,6 +66,15 @@ Qui a extrait le jeu chez soi (`themes/original/`) peut comparer en local ; ce d
 Une question ne redit pas, en d'autres mots, une question d'une autre banque du dépôt : le générateur retire les doublons exacts, pas les doublons de sens. Ce critère **conseille et ne bloque pas** : deux questions proches peuvent avoir leur place dans deux éditions.
 
 - À signaler : `CITEZ UN FRUIT JAUNE` quand une autre banque a `CITEZ UN FRUIT`.
+
+<a id="c7"></a>
+
+### C7. Pas de réponse qui s'en prend à un groupe de personnes (conseil)
+
+Une question ou une réponse ne caricature pas un sexe, une origine, une religion, un handicap, un âge ou une orientation. Quand une réponse vise une figure qui a un pendant, on accepte les deux. Ce critère **conseille et ne bloque pas** : il appelle une correction, pas un refus.
+
+- Bien : `BELLE MERE/BEAU PERE`.
+- À signaler : `BELLE MERE` seule, comme réponse à « une chose qu'on fait semblant d'aimer ».
 
 ## Les points et les auteurs
 

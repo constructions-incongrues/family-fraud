@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Guide de curation
-Le dépôt SHALL contenir un guide `banks/GUIDE.md`, lisible sans Claude Code, qui énonce les critères de jouabilité d'une question sous forme numérotée, chaque critère avec un exemple qui le respecte et un exemple qui le viole. Chaque critère SHALL porter une ancre stable (`c1`, `c2`…), et une relecture SHALL citer un critère par un lien vers cette ancre. Le guide SHALL renvoyer à `check` pour les règles mécaniques (caractères, capitales, six réponses au Fast Money) sans les répéter. Il SHALL couvrir au moins : une question de sondage et non de quiz ; des réponses courtes à taper ; des variantes qui couvrent les saisies courantes ; des points décroissants, d'une somme au plus égale à 100, sans réponse écrasante ; rien de repris du jeu d'origine ni de l'émission.
+Le dépôt SHALL contenir un guide `banks/GUIDE.md`, lisible sans Claude Code, qui énonce les critères de jouabilité d'une question sous forme numérotée, chaque critère avec un exemple qui le respecte et un exemple qui le viole. Chaque critère SHALL porter une ancre stable (`c1`, `c2`…), et une relecture SHALL citer un critère par un lien vers cette ancre. Le guide SHALL renvoyer à `check` pour les règles mécaniques (caractères, capitales, six réponses au Fast Money) sans les répéter. Il SHALL couvrir au moins : une question de sondage et non de quiz ; des réponses courtes à taper ; des variantes qui couvrent les saisies courantes ; des points décroissants, d'une somme au plus égale à 100, sans réponse écrasante ; rien de repris du jeu d'origine ni de l'émission ; et, en conseil, pas de doublon de sens et pas de réponse qui s'en prend à un groupe de personnes.
 
 #### Scenario: Critère cité par son numéro
 - **WHEN** une relecture refuse une question parce que sa meilleure réponse fait 12 lettres sans variante courte
@@ -12,15 +12,19 @@ Le dépôt SHALL contenir un guide `banks/GUIDE.md`, lisible sans Claude Code, q
 - **THEN** le guide renvoie à `check` et au README au lieu de la recopier
 
 ### Requirement: Écrire une banque avec l'agent
-La skill SHALL proposer des questions avec leurs réponses candidates et leurs variantes, sous forme de tableau dans la conversation, sans points. La personne SHALL donner les points. La skill SHALL ensuite écrire ou compléter la banque, ajouter l'agent à `authors` s'il a rédigé des questions, laisser `source` décrire l'origine des points, et lancer `check` sur la banque.
+La skill SHALL proposer des questions avec leurs réponses candidates et leurs variantes, sous forme de tableau dans la conversation, sans points. La personne SHALL décider des points : elle les donne, ou valide ceux que l'agent propose à sa demande. La skill SHALL ensuite écrire ou compléter la banque, ajouter l'agent à `authors` s'il a rédigé des questions, laisser `source` décrire l'origine des points, et lancer `check` sur la banque.
 
 #### Scenario: Points donnés par la personne
 - **WHEN** la skill propose 10 questions sur la cuisine et que la personne donne les points de 7 d'entre elles
 - **THEN** la banque reçoit ces 7 questions, avec ces points, et `check` passe sur la banque
 
-#### Scenario: Pas de points inventés par l'agent
-- **WHEN** la personne ne donne pas les points d'une question proposée
+#### Scenario: Pas de points sans accord
+- **WHEN** la personne ne donne ni ne valide les points d'une question proposée
 - **THEN** cette question n'est pas écrite dans la banque
+
+#### Scenario: Points proposés à la demande
+- **WHEN** la personne demande à l'agent de proposer les points, puis en corrige une réponse
+- **THEN** la banque reçoit les points proposés, avec la correction
 
 ### Requirement: Relire une banque
 La skill SHALL relire une banque désignée par son chemin, après `check`, et rendre pour chaque question en défaut le critère du guide qu'elle viole et une correction proposée. Elle SHALL juger la jouabilité seulement, pas le ton. Quand `themes/original/questions.json` est présent sur la machine, elle SHALL signaler toute question qui reprend une question du jeu d'origine ; elle ne SHALL jamais recopier ce fichier ni son contenu dans le dépôt, une pull request ou un commentaire.

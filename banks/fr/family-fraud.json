@@ -337,6 +337,336 @@
      3
     ]
    ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON FAIT EN ATTENDANT LE BUS",
+   "answers": [
+    [
+     "TELEPHONE/PORTABLE",
+     35
+    ],
+    [
+     "MUSIQUE",
+     18
+    ],
+    [
+     "LIRE/LIVRE",
+     14
+    ],
+    [
+     "RIEN/ATTENDRE",
+     12
+    ],
+    [
+     "FUMER/CLOPE",
+     9
+    ],
+    [
+     "PARLER",
+     7
+    ],
+    [
+     "MARCHER",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN PRODUIT QU'ON ACHÈTE AU MARCHÉ",
+   "answers": [
+    [
+     "LEGUMES",
+     30
+    ],
+    [
+     "FRUITS",
+     25
+    ],
+    [
+     "FROMAGE",
+     15
+    ],
+    [
+     "POISSON",
+     10
+    ],
+    [
+     "FLEURS",
+     8
+    ],
+    [
+     "PAIN",
+     7
+    ],
+    [
+     "OEUFS",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON TROUVE DANS UNE TROUSSE",
+   "answers": [
+    [
+     "STYLO/STYLOS",
+     32
+    ],
+    [
+     "CRAYON/CRAYONS",
+     22
+    ],
+    [
+     "GOMME",
+     15
+    ],
+    [
+     "REGLE",
+     12
+    ],
+    [
+     "CISEAUX",
+     8
+    ],
+    [
+     "COLLE",
+     6
+    ],
+    [
+     "FEUTRE/FEUTRES",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON FAIT LE DIMANCHE MATIN",
+   "answers": [
+    [
+     "DORMIR/GRASSE MATINEE",
+     30
+    ],
+    [
+     "PETIT DEJ/PETIT DEJEUNER",
+     20
+    ],
+    [
+     "MARCHE",
+     15
+    ],
+    [
+     "SPORT/FOOTING",
+     12
+    ],
+    [
+     "MESSE",
+     9
+    ],
+    [
+     "MENAGE",
+     8
+    ],
+    [
+     "LIRE",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN ANIMAL DE LA FERME",
+   "answers": [
+    [
+     "VACHE",
+     30
+    ],
+    [
+     "COCHON",
+     22
+    ],
+    [
+     "POULE",
+     18
+    ],
+    [
+     "MOUTON",
+     12
+    ],
+    [
+     "CHEVAL",
+     9
+    ],
+    [
+     "CHEVRE",
+     5
+    ],
+    [
+     "CANARD",
+     4
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN LÉGUME QU'ON MET DANS UNE SOUPE",
+   "answers": [
+    [
+     "CAROTTE/CAROTTES",
+     30
+    ],
+    [
+     "POIREAU/POIREAUX",
+     22
+    ],
+    [
+     "PATATE/POMME DE TERRE",
+     18
+    ],
+    [
+     "OIGNON",
+     10
+    ],
+    [
+     "POTIRON/COURGE",
+     9
+    ],
+    [
+     "NAVET",
+     6
+    ],
+    [
+     "CELERI",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QUI SE CASSE FACILEMENT",
+   "answers": [
+    [
+     "VERRE",
+     32
+    ],
+    [
+     "ASSIETTE",
+     18
+    ],
+    [
+     "ECRAN/TELEPHONE",
+     14
+    ],
+    [
+     "OEUF/OEUFS",
+     12
+    ],
+    [
+     "VASE",
+     10
+    ],
+    [
+     "LUNETTES",
+     8
+    ],
+    [
+     "MIROIR",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN MÉTIER QU'ON RÊVE DE FAIRE ENFANT",
+   "answers": [
+    [
+     "POMPIER",
+     28
+    ],
+    [
+     "ASTRONAUTE",
+     16
+    ],
+    [
+     "FOOT/FOOTBALLEUR",
+     15
+    ],
+    [
+     "VETO/VETERINAIRE",
+     13
+    ],
+    [
+     "POLICIER/POLICIERE",
+     10
+    ],
+    [
+     "PROF/INSTIT",
+     10
+    ],
+    [
+     "CHANTEUR/CHANTEUSE",
+     8
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE GARNITURE DE PIZZA",
+   "answers": [
+    [
+     "FROMAGE/MOZZARELLA",
+     28
+    ],
+    [
+     "JAMBON",
+     20
+    ],
+    [
+     "CHAMPIGNON/CHAMPIGNONS",
+     16
+    ],
+    [
+     "TOMATE",
+     12
+    ],
+    [
+     "CHORIZO",
+     9
+    ],
+    [
+     "OLIVE/OLIVES",
+     8
+    ],
+    [
+     "ANANAS",
+     7
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN DESSERT DE GRAND-MÈRE",
+   "answers": [
+    [
+     "TARTE/TARTE AUX POMMES",
+     30
+    ],
+    [
+     "CREPE/CREPES",
+     18
+    ],
+    [
+     "FLAN",
+     14
+    ],
+    [
+     "MOUSSE",
+     12
+    ],
+    [
+     "RIZ AU LAIT",
+     11
+    ],
+    [
+     "GATEAU",
+     9
+    ],
+    [
+     "ILE FLOTTANTE",
+     6
+    ]
+   ]
   }
  ]
 }
