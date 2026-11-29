@@ -34,3 +34,4 @@
 
 - [ ] 5.1 Refaire les dix portraits de breizh avec `portrait`, à partir des photos de `build/breizh-sources/` et des têtes de l'essai, puis comparer à ceux du dépôt. Ils doivent être identiques ou meilleurs ; sinon, comprendre l'écart avant de remplacer quoi que ce soit
 - [ ] 5.2 Fabriquer breizh et regarder l'aperçu des deux familles
+- [ ] 5.3 Passer ADR-0009 à `accepted` une fois la commande essayée et relue par le mainteneur

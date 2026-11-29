@@ -2,7 +2,7 @@
 adr: ADR-0009
 slug: portraits-from-photos-with-pillow
 title: Portraits are made from photos by a fixed pass in the generator, reading images with Pillow
-status: accepted
+status: proposed
 date: 2026-11-29
 authors: [Tristan Rivoallan]
 supersedes: []
@@ -12,13 +12,13 @@ supersedes: []
 
 ## Status
 
-Accepted
+Proposed
 
 ## Context
 
 A theme supplies its families as one portrait per person ([ADR-0008](ADR-0008-one-portrait-per-person.md)). Authors want those people to be their own, usually from photos. A photo shrunk as is to 32×64 is a smear, and it overflows the space the game leaves for each family.
 
-A trial on the Family Breizh theme, using a script outside the repository, showed what works. The pass: crop on the head, keep a bust silhouette and drop the background, flatten into a few hue-shifted bands, keep the dark facial marks, draw an outline, no dithering. These principles come from the Codixel skill. What took the time was locating each head, not the pass itself.
+A trial on the Family Breizh theme, using a script outside the repository, showed what works, on ten people from two black-and-white photos of the same event, on macOS only. The pass: crop on the head, keep a bust silhouette and drop the background, flatten into a few hue-shifted bands, keep the dark facial marks, draw an outline, no dithering. These principles come from the Codixel skill. What took the time was locating each head, not the pass itself.
 
 The generator had read and written PNG itself, with pydantic as its only runtime dependency. The script read JPEG through `sips`, which exists only on macOS. The maintainer chose to accept JPEG directly.
 
@@ -64,7 +64,7 @@ Rejected: a learning model to admit as a dependency, and unreliable on old group
 
 ### Leaving the pass to the agent each time
 
-Rejected: the agent rewrote the pass from scratch during the trial. A fixed pass is reproducible and testable.
+Rejected: the pass took one script and several corrections during the trial, and each theme would pay that again with a different result. A fixed pass is reproducible and testable.
 
 ## References
 
