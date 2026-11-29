@@ -70,5 +70,5 @@ It preserves the original game's mixed-case answers, but answers written that wa
 ## References
 
 - `openspec/changes/banques-de-questions/`: the change this decision comes from.
-- [ADR-0005](engineering/ADR-0005-validation.md): pydantic model and derived JSON Schema.
-- [ADR-0002](engineering/ADR-0002-localization.md): documentation in French, ADRs in English.
+- [ADR-0005](../engineering/ADR-0005-validation.md): pydantic model and derived JSON Schema.
+- [ADR-0002](../engineering/ADR-0002-localization.md): documentation in French, ADRs in English.

@@ -71,5 +71,5 @@ The cleanest once the code grows, at the cost of building asar in the pipeline o
 
 - [ADR-0002](ADR-0002-runtime-code-in-the-game.md): superseded by this record.
 - `openspec/changes/couleurs-des-familles/`: the first change to use it.
-- [ADR-0020](engineering/ADR-0020-adding-dependencies.md) and [ADR-0025](engineering/ADR-0025-tools.md): why no assembler is installed.
+- [ADR-0020](../engineering/ADR-0020-adding-dependencies.md) and [ADR-0025](../engineering/ADR-0025-tools.md): why no assembler is installed.
 - asar: https://github.com/RPGHacker/asar

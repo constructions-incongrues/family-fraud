@@ -20,9 +20,9 @@ Accepted
 
 The rules in force constrain how such a review may block:
 
-- [ADR-0022](engineering/ADR-0022-review-and-merge.md) rules review by the agent with no required approval, and the agent never approves a pull request. `.claude/settings.json` refuses `gh pr review` to the agent.
-- [ADR-0026](engineering/ADR-0026-agent-identity.md) has the agent act under the maintainer's account.
-- [ADR-0015](engineering/ADR-0015-secrets.md) keeps secrets out of the repository and its pipeline, so the pipeline cannot call a model.
+- [ADR-0022](../engineering/ADR-0022-review-and-merge.md) rules review by the agent with no required approval, and the agent never approves a pull request. `.claude/settings.json` refuses `gh pr review` to the agent.
+- [ADR-0026](../engineering/ADR-0026-agent-identity.md) has the agent act under the maintainer's account.
+- [ADR-0015](../engineering/ADR-0015-secrets.md) keeps secrets out of the repository and its pipeline, so the pipeline cannot call a model.
 
 ## Decision
 
@@ -66,5 +66,5 @@ Rejected by the maintainer: shared banks rely on review to keep them playable.
 ## References
 
 - `openspec/changes/curation-des-banques/`: the change this decision comes from.
-- [ADR-0022](engineering/ADR-0022-review-and-merge.md), [ADR-0026](engineering/ADR-0026-agent-identity.md), [ADR-0015](engineering/ADR-0015-secrets.md).
+- [ADR-0022](../engineering/ADR-0022-review-and-merge.md), [ADR-0026](../engineering/ADR-0026-agent-identity.md), [ADR-0015](../engineering/ADR-0015-secrets.md).
 - [ADR-0001](ADR-0001-question-banks.md): question banks.
