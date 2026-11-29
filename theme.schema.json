@@ -1,5 +1,48 @@
 {
  "$defs": {
+  "Credit": {
+   "additionalProperties": false,
+   "properties": {
+    "author": {
+     "description": "who made the file",
+     "minLength": 1,
+     "title": "Author",
+     "type": "string"
+    },
+    "licence": {
+     "description": "an SPDX identifier, such as CC-BY-SA-4.0, or a short text",
+     "minLength": 1,
+     "title": "Licence",
+     "type": "string"
+    },
+    "source": {
+     "default": "",
+     "description": "where it comes from: an address, a description; the model, if a model made it",
+     "title": "Source",
+     "type": "string"
+    },
+    "made": {
+     "description": "how it was made; \"jeu d'origine\" declares material taken from the original game",
+     "enum": [
+      "personne",
+      "photo",
+      "agent",
+      "modèle",
+      "domaine public",
+      "jeu d'origine"
+     ],
+     "title": "Made",
+     "type": "string"
+    }
+   },
+   "required": [
+    "author",
+    "licence",
+    "made"
+   ],
+   "title": "Credit",
+   "type": "object"
+  },
   "Question": {
    "additionalProperties": false,
    "properties": {
@@ -474,6 +517,22 @@
    "default": null,
    "description": "song number -> MIDI file, or a melody such as \"C4 D4 E4:2 R\"",
    "title": "Music"
+  },
+  "credits": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "$ref": "#/$defs/Credit"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "optional: file -> who made it, how, under which licence",
+   "title": "Credits"
   }
  },
  "title": "Family Fraud theme",

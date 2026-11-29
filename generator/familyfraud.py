@@ -1160,6 +1160,18 @@ TextsData = dict[str, str]
 PalettesData = dict[str, list[list[str] | None]]   # None: a row the screen does not use
 InstrumentsData = list[Annotated[list[int], Field(min_length=8, max_length=8)]]
 
+class Credit(Strict):
+    author: str = Field(min_length=1, description='who made the file')
+    licence: str = Field(min_length=1, description='an SPDX identifier, such as CC-BY-SA-4.0, or a short text')
+    source: str = Field('', description='where it comes from: an address, a description; the model, if a model made it')
+    made: Literal['personne', 'photo', 'agent', 'modèle', 'domaine public', "jeu d'origine"] = Field(
+        description="how it was made; \"jeu d'origine\" declares material taken from the original game")
+
+    @model_validator(mode='after')
+    def model_named(self):
+        assert self.made != 'modèle' or self.source.strip(), 'name the model in source'
+        return self
+
 class Theme(Strict):
     model_config = ConfigDict(extra='forbid', title='Family Fraud theme', populate_by_name=True)
     schema_: str | None = Field(None, alias='$schema')
@@ -1179,6 +1191,7 @@ class Theme(Strict):
     sounds: dict[str, FileName] | None = Field(None, description='sample number -> mono WAV')
     instruments: FileName | InstrumentsData | None = None
     music: dict[str, str] | None = Field(None, description='song number -> MIDI file, or a melody such as "C4 D4 E4:2 R"')
+    credits: dict[str, Credit] | None = Field(None, description='optional: file -> who made it, how, under which licence')
 
     @field_validator('screens')
     @classmethod
@@ -1197,6 +1210,8 @@ class Theme(Strict):
     def numbered(cls, v):
         assert v is None or all(k.isdigit() for k in v), 'keys are numbers written as text, such as "13"'
         return v
+
+FAMILY_LETTERS = NAMES_END - NAMES - 8                    # 49: the eight computer family names share this room, less their 8 ends
 
 def read_theme(theme_dir):
     """theme.json and every JSON file it names, validated; every other file it names must exist.
@@ -1223,6 +1238,20 @@ def read_theme(theme_dir):
     named = [theme.get('sign'), theme.get('logo')] + theme.get('contestants', []) + list(theme['screens'].values()) + list(theme['tiles'].values())
     named += list(theme.get('sounds', {}).values()) + [v for v in theme.get('music', {}).values() if v.lower().endswith(('.mid', '.midi'))]
     problems += ['%s: file not found' % os.path.join(theme_dir, f) for f in named if f and not os.path.exists(os.path.join(theme_dir, f))]
+    problems += ['credits: %s: no file of the theme has this name' % f for f in theme.get('credits', {}) if f not in named]
+    letters = sum(map(len, theme.get('family_names', [])))
+    if letters > FAMILY_LETTERS: problems.append('family_names: %d letters in all, %d more than the %d the game holds' % (letters, letters - FAMILY_LETTERS, FAMILY_LETTERS))
+    for f in [v for v in theme.get('music', {}).values() if v.lower().endswith(('.mid', '.midi'))]:
+        path = os.path.join(theme_dir, f)
+        if os.path.exists(path):
+            try: midi_voices(path)
+            except Exception: problems.append('%s: not a MIDI file the generator can read' % path)
+    if theme.get('sounds'):
+        import ffsound as S
+        paths = [os.path.join(theme_dir, f) for f in theme['sounds'].values()]
+        if all(os.path.exists(p) for p in paths):
+            size = sum((len(S.read_wav(p)) + 15) // 16 * 9 for p in paths); room = S.AREA_END - S.BASE
+            if size > room: problems.append('sounds: %d bytes once encoded, more than the %d the game holds for all its sounds' % (size, room))
     if problems: sys.exit('\n'.join(problems))
     return theme
 
