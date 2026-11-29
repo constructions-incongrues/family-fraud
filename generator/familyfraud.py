@@ -654,11 +654,23 @@ def frame_words(rom, frame):
     off, w, h = frame
     return list(struct.unpack_from('<%dH' % (w * h), rom, off))
 
-def repack(rom, orig, block, data, what):
-    """pack a block back in place, refusing it when it outgrows the original's space"""
+def repack(rom, orig, block, data, what, drawn):
+    """pack a block back in place, refusing it when it outgrows the original's space. drawn = {portrait: its sprites};
+    the refusal names the portrait whose sprites cost the most bytes"""
     import ffpack as K
-    new = K.pack(bytes(data), rom[block:block + 32]); room = K.unpack(orig, block)[1] - block
-    assert len(new) <= room, '%s: portraits too detailed (%d bytes, room for %d); simplify them' % (what, len(new), room)
+    pack = lambda d: K.pack(bytes(d), rom[block:block + 32])
+    new = pack(data); room = K.unpack(orig, block)[1] - block
+    if len(new) > room:
+        def without(chars):
+            d = bytearray(data)
+            for c in chars:
+                for tx in (0, 1):
+                    for ty in (0, 1):
+                        if tile_at(c, tx, ty) + 32 <= len(d): d[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = bytes(32)
+            return len(new) - len(pack(d))
+        heaviest = max(drawn, key=lambda f: without(drawn[f]))
+        raise AssertionError('%s: portraits too detailed (%d bytes, room for %d); the heaviest is %s, give it flatter '
+                             'colours and no dithering' % (what, len(new), room, os.path.basename(heaviest)))
     rom[block:block + len(new)] = new
     rom[block + len(new):block + room] = orig[block + len(new):block + room]   # no leftovers of an earlier repack
 
@@ -681,14 +693,16 @@ def patch_families(rom, orig, families):
             for tx in (0, 1):
                 for ty in (0, 1):
                     if tile_at(c, tx, ty) + 32 <= len(data): data[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = bytes(32)
+        drawn_here = {}
         for p, words in enumerate(rest):
             words = [x & ~0x0E00 | row << 9 if x else 0 for x in words]
+            drawn_here[families[n][p]] = [x & 0x1FF for x in words if x]
             for k in [LINEUP_REST] + list(LINEUP_GESTURES):
                 off, w, h = frames[k + p]
                 struct.pack_into('<%dH' % (w * h), rom, off, *(words + [0] * (w * h))[:w * h])
             for j, x in enumerate(words):
                 if x: draw_sprite(data, x & 0x1FF, pix[p], j)
-        repack(rom, orig, block, data, 'family %d' % (n + 1))
+        repack(rom, orig, block, data, 'family %d' % (n + 1), drawn_here)
     for s, (block, table) in enumerate(SCENES):        # scene s holds member 4 - s of every family
         frames = scene_frames(rom, table); data = bytearray(K.unpack(rom, block)[0])
         for n, (pal, pix) in enumerate(drawn):
@@ -705,7 +719,7 @@ def patch_families(rom, orig, families):
             for p in OVERLAYS_OF[k]:
                 off, w, h = frames[p]; struct.pack_into('<%dH' % (w * h), rom, off, *[0] * (w * h))
             for j, c in enumerate(chars): draw_sprite(data, c, pix[4 - s], j)
-            repack(rom, orig, block, data, 'family %d, face-off scene %05x' % (n + 1, block))   # names the family that overflows
+            repack(rom, orig, block, data, 'family %d, face-off scene %05x' % (n + 1, block), {families[n][4 - s]: chars})   # names the family that overflows
 
 # ---------------------------------------------------------------- screen backgrounds (plain 4bpp layers)
 # name: (32x32 tilemap, tile 0, {palette number: where its 16 colours live}). Found by reading emulator states

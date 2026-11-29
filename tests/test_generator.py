@@ -685,14 +685,24 @@ def test_each_scene_shows_one_member_of_each_theme_family(tmp_path):
         assert pal[px] == (b >> 3) << 10 | (g >> 3) << 5 | r >> 3                                      # member 4 - n
 
 
-def test_portraits_too_detailed_for_the_space_are_refused(tmp_path):
+def test_portraits_too_detailed_for_the_space_are_refused_naming_the_heaviest(tmp_path):
     rom = families_rom(noise=False); orig = bytes(rom)
-    noisy = []
-    for i in range(5):
-        noisy.append(str(tmp_path / ("n%d.png" % i)))
-        G.write_png(noisy[-1], 32, 64, [((x * 37 + i) % 256, (x * 91) % 256, (x * 13) % 256, 255) for x in range(32 * 64)])
-    with pytest.raises(AssertionError, match="family 1: portraits too detailed"):
+    noisy = portraits(tmp_path, FIVE)
+    noisy[3] = str(tmp_path / "busy.png")
+    G.write_png(noisy[3], 32, 64, [((x * 37) % 256, (x * 91) % 256, (x * 13) % 256, 255) for x in range(32 * 64)])
+    with pytest.raises(AssertionError, match="family 1: portraits too detailed .*the heaviest is busy.png"):
         G.patch_families(rom, orig, [noisy])
+
+
+def test_a_face_off_scene_that_overflows_names_its_portrait(tmp_path, monkeypatch):
+    rom = families_rom(); orig = bytes(rom)
+    real = G.repack
+    def tight(rom, orig, block, data, what, drawn):
+        if "face-off" in what: raise AssertionError(what + ": " + ",".join(os.path.basename(f) for f in drawn))
+        real(rom, orig, block, data, what, drawn)
+    monkeypatch.setattr(G, "repack", tight)
+    with pytest.raises(AssertionError, match=r"family 1, face-off scene .*: p4.png$"):
+        G.patch_families(rom, orig, [portraits(tmp_path, FIVE)])
 
 
 def test_a_face_off_pose_of_another_width_is_refused(tmp_path):

@@ -72,8 +72,8 @@ Les personnes d'une famille du thème SHALL être dessinées avec des couleurs t
 - **THEN** chaque candidat a les couleurs de son portrait
 
 ### Requirement: Place limitée, refus clair
-Le générateur SHALL réduire les portraits à la taille et au nombre de couleurs que le jeu permet, puis recompresser chaque bloc dans sa place d'origine. Quand un bloc ne tient pas, `build` SHALL s'arrêter avec un message qui nomme la famille et dit de simplifier les portraits, sans écrire de ROM.
+Le générateur SHALL réduire les portraits à la taille et au nombre de couleurs que le jeu permet, puis recompresser chaque bloc dans sa place d'origine. Quand un bloc ne tient pas, `build` SHALL s'arrêter avec un message qui nomme la famille et le portrait qui coûte le plus de place, et dit de lui donner des couleurs plus franches et sans trame, sans écrire de ROM.
 
 #### Scenario: Portraits trop détaillés
 - **WHEN** les portraits d'une famille ne tiennent pas dans la place de son line-up
-- **THEN** `build` s'arrête, nomme la famille et n'écrit aucun fichier
+- **THEN** `build` s'arrête, nomme la famille et son portrait le plus lourd, et n'écrit aucun fichier
