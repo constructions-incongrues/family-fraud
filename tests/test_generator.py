@@ -663,6 +663,30 @@ def test_a_tall_line_up_person_stops_above_the_desk(tmp_path):
     frames = G.scene_frames(rom, G.FAMILIES[0][1])
     words = frame_words(rom, frames[G.LINEUP_REST + 1])
     assert len(words) == 8 and all(words[:6]) and words[6:] == [0, 0]
+    hidden = frame_words(orig, G.scene_frames(orig, G.FAMILIES[0][1])[G.LINEUP_REST + 1])[6:]
+    data = K.unpack(rom, G.FAMILIES[0][0])[0]
+    assert all(not any(tile(data, c)) for c in hidden)                                   # its hidden tiles freed
+
+
+def test_a_line_up_person_of_another_width_is_refused(tmp_path):
+    rom = families_rom(); orig = bytes(rom)
+    table = G.FAMILIES[0][1]; off = G.scene_frames(rom, table)[G.LINEUP_REST][0]
+    at = table + 4 * G.LINEUP_REST; ptr, flags = struct.unpack_from("<HH", rom, at)
+    struct.pack_into("<HH", rom, at, ptr, flags & ~0x1F | 2)                             # three sprites wide
+    with pytest.raises(AssertionError, match="family 1: unexpected line-up width"):
+        G.patch_families(rom, orig, [portraits(tmp_path, FIVE)])
+
+
+def test_a_portrait_used_twice_counts_twice_in_the_heaviest(tmp_path, monkeypatch):
+    rom = families_rom(); orig = bytes(rom); seen = {}
+    real = G.repack
+    def spy(rom, orig, block, data, what, drawn):
+        if "face-off" not in what: seen.update(drawn)
+        real(rom, orig, block, data, what, drawn)
+    monkeypatch.setattr(G, "repack", spy)
+    paths = portraits(tmp_path, FIVE); paths[1] = paths[0]
+    G.patch_families(rom, orig, [paths])
+    assert len(seen[paths[0]]) == 12 and len(set(seen[paths[0]])) == 12
 
 
 def test_the_bodies_drawn_in_the_background_behind_a_theme_family_are_cleared(tmp_path):

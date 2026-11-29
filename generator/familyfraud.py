@@ -688,9 +688,13 @@ def patch_families(rom, orig, families):
         struct.pack_into('<16H', rom, SPRITE_ROWS + 32 * row, 0, *[b << 10 | g << 5 | r for r, g, b in pal])
         base, count = FAMILY_BACKS[n]; rom[base + 32 * BACK_PEOPLE:base + 32 * count] = bytes(32 * (count - BACK_PEOPLE))
         frames = scene_frames(rom, table); data = bytearray(K.unpack(rom, block)[0])
+        assert all(frames[LINEUP_REST + p][1] == 2 for p in range(5)), 'family %d: unexpected line-up width' % (n + 1)
         rest = [frame_words(rom, frames[LINEUP_REST + p]) for p in range(5)]
-        kept = {x & 0x1FF for k in range(LINEUP_REST + 5) for x in frame_words(rom, frames[k]) if x}
-        cleared = {x & 0x1FF for g in LINEUP_GESTURES for p in range(5) for x in frame_words(rom, frames[g + p]) if x} - kept
+        below = {x & 0x1FF for words in rest for x in words[2 * ABOVE_DESK:] if x}     # rows hidden behind the desk
+        kept = {x & 0x1FF for k in range(LINEUP_REST) for x in frame_words(rom, frames[k]) if x} \
+             | {x & 0x1FF for words in rest for x in words[:2 * ABOVE_DESK] if x}
+        cleared = ({x & 0x1FF for g in LINEUP_GESTURES for p in range(5) for x in frame_words(rom, frames[g + p]) if x}
+                   | below) - kept
         for c in cleared:
             for tx in (0, 1):
                 for ty in (0, 1):
@@ -698,7 +702,7 @@ def patch_families(rom, orig, families):
         drawn_here = {}
         for p, words in enumerate(rest):
             words = [x & ~0x0E00 | row << 9 if x and j < 2 * ABOVE_DESK else 0 for j, x in enumerate(words)]
-            drawn_here[families[n][p]] = [x & 0x1FF for x in words if x]
+            drawn_here.setdefault(families[n][p], []).extend(x & 0x1FF for x in words if x)   # a file may be reused
             for k in [LINEUP_REST] + list(LINEUP_GESTURES):
                 off, w, h = frames[k + p]
                 struct.pack_into('<%dH' % (w * h), rom, off, *(words + [0] * (w * h))[:w * h])

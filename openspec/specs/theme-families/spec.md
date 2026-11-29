@@ -71,6 +71,13 @@ Les personnes d'une famille du thème SHALL être dessinées avec des couleurs t
 - **WHEN** les deux familles en jeu sont des familles du thème
 - **THEN** chaque candidat a les couleurs de son portrait
 
+### Requirement: Derrière le pupitre
+Dans le line-up, une personne d'une famille du thème SHALL se tenir derrière le pupitre : rien de son portrait ne SHALL être dessiné par-dessus, sur l'écran des noms, le plateau et les écrans de score. Le face-à-face SHALL garder le portrait entier.
+
+#### Scenario: Personne haute du line-up
+- **WHEN** une personne occupe une place de quatre rangées de sprites dans le line-up
+- **THEN** seules les trois rangées au-dessus du pupitre sont dessinées, et la quatrième n'apparaît pas
+
 ### Requirement: Place limitée, refus clair
 Le générateur SHALL réduire les portraits à la taille et au nombre de couleurs que le jeu permet, puis recompresser chaque bloc dans sa place d'origine. Quand un bloc ne tient pas, `build` SHALL s'arrêter avec un message qui nomme la famille et le portrait qui coûte le plus de place, et dit de lui donner des couleurs plus franches et sans trame, sans écrire de ROM.
 
