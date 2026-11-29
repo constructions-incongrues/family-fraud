@@ -32,10 +32,11 @@ sequenceDiagram
   participant C as programme ajouté ($01:EE40)
   participant M as copie des couleurs ($0234)
   N->>C: jsl, à la place de « lda #$00 ; sta $4300 » ($00:93D7)
-  C->>C: $08DF dit la famille : 0 → nom en $0701, sinon $06F5
+  C->>C: $0828 dit combien de familles jouent
+  C->>C: une famille : $08DF dit laquelle a la main (nom en $0701 ou $070E)
   C->>C: graine sur les lettres du nom, xorshift 16 bits
   C->>M: rangée de sprites 0, cases 1-4 (peau) et 6-9 (cheveux, vestes)
-  C->>M: famille 2 : mêmes cases recopiées en rangée 4 (sauf thème à candidats dessinés)
+  C->>M: deux familles : famille 1 en rangée 0, famille 2 en rangée 4 (sauf thème à candidats dessinés)
   C-->>N: refait l'instruction remplacée, rtl
   N->>N: transfert des 512 octets vers la console
 ```

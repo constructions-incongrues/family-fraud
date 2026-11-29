@@ -893,15 +893,17 @@ def option_code(settings):
 # ---------------------------------------------------------------- family colours drawn from the family name (ADR-0003)
 # Found on save states of the original game, 2026-11-29 (issue #50):
 #   $0234-$0433  the game's copy of the 256 colours, sent to the console every frame by the routine at $00:93D7
-#   $0701, $06F5 the player's and the computer's family names, ASCII, 12 bytes, ended by 0
-#   $08DF        the family concerned: 0 for family 1 (name at $0701), 2 for family 2 (name at $06F5); it keeps
-#                its value between turns, and in a face-off both families share the one colour row
-#   sprite row 0 (copy at $0334) colours the families: skin in slots 1-4, hair and jackets in 6-9
+#   $0701, $070E family 1's and family 2's names, ASCII, 12 bytes, ended by 0 (playing the computer, the game copies
+#                its name, offered at $06F5, to $070E)
+#   $08DF        the family that has control: 0 for family 1, 1 or 2 for family 2; it keeps its value between turns
+#   $0828        how many families play: 1 against the computer, 2 for two players
+#   sprite row 0 (copy at $0334) colours the families: skin in slots 1-4, hair and jackets in 6-9. Against the
+#                computer both families are drawn with it; with two players, family 2 is drawn with row 4 (same slots)
 COLOUR_HOOK = 0x13D7                                    # first instruction of $93D7: "lda #$00 ; sta $4300"
 FAMILY_CODE = PATCH_AREA + 0x40                          # after the option code
 SKIN, HAIR = (1, 2, 3, 4), (6, 7, 8, 9)                  # darkest first
 ROW0 = 0x7E0334                                          # colour 0 of sprite row 0 in the copy
-ROW4 = ROW0 + 0x80                                       # sprite row 4: family 2's line-up in a two-family game
+ROW4 = 0x80                                              # sprite row 4, from row 0
 
 def xorshift16(h):
     h ^= (h << 7) & 0xFFFF; h ^= h >> 9; return h ^ (h << 8) & 0xFFFF
@@ -924,28 +926,32 @@ def family_colours(name):
     return out
 
 def family_colour_code(row4=True):
-    """Called with jsl from the colour transfer, every frame: draws the shown family's skin and hair from its name
-    into the colour copy, then does the instruction it replaced and returns. The Python twin is family_colours.
-    row4: also copy them to sprite row 4 while family 2 has control (a two-family game draws family 2 there);
-    off when a theme draws its own contestants, which take rows 4 and 5."""
-    slot = lambda i, row=ROW0: '$%06x' % (row + 2 * i)
-    copy4 = (['lda $7e08df', 'and #$00ff', 'beq family1']
-             + [l for i in SKIN + HAIR for l in ('lda %s' % slot(i), 'sta %s' % slot(i, ROW4))] + ['family1:']) if row4 else []
+    """Called with jsl from the colour transfer, every frame: draws the families' skin and hair from their names into
+    the colour copy, then does the instruction it replaced and returns. The Python twin is family_colours.
+    Against the computer, row 0 takes the colours of the family that has control. With two players, row 0 takes
+    family 1's and row 4 family 2's; row4=False leaves row 4 alone, for themes that draw their own contestants."""
+    slot = lambda i: '$%06x,x' % (ROW0 + 2 * i)          # x: 0 for row 0, $80 for row 4
     def ramp(part):                                       # A = state; writes the part's ramp, keeps the state
         return (['jsr xorshift', 'pha', 'and #$7fff', 'ora #$2108', 'sta %s' % slot(part[-1])]
                 + [l for i in reversed(part[:-1]) for l in ('jsr darker', 'sta %s' % slot(i))] + ['pla'])
+    two = (['ldx #$0000', 'lda #$0000', 'jsr colours']
+           + (['ldx #$000d', 'lda #$%04x' % ROW4, 'jsr colours'] if row4 else []) + ['bra done'])
     src = (['php', 'rep #$30', 'pha', 'phx', 'phy', 'cld',
-            'ldx #$000c', 'lda $7e08df', 'and #$00ff', 'beq player', 'ldx #$0000', 'player:',   # x: name offset from $06F5
-            'lda #$7a3b', 'pha', 'ldy #$000c',
-            'letter:', 'lda $7e06f5,x', 'and #$00ff', 'beq hashed', 'pha',
-            'lda $03,s'] + ['asl a', 'adc #$0000'] * 3 + ['eor $01,s', 'sta $03,s', 'pla', 'inx', 'dey', 'bne letter',
-            'hashed:', 'pla', 'jsr xorshift', 'jsr xorshift', 'cmp #$0000', 'bne seeded', 'lda #$0001', 'seeded:']
-           + ramp(SKIN) + ramp(HAIR) + copy4
-           + ['ply', 'plx', 'pla', 'plp', 'lda #$00', 'sta $004300', 'rtl',
+            'lda $7e0828', 'and #$00ff', 'cmp #$0002', 'bne one'] + two
+           + ['one:', 'ldx #$0000', 'lda $7e08df', 'and #$00ff', 'beq family_1', 'ldx #$000d', 'family_1:',
+              'lda #$0000', 'jsr colours',
+              'done:', 'ply', 'plx', 'pla', 'plp', 'lda #$00', 'sta $004300', 'rtl',
+              # colours: x = name offset from $0701 (0 or 13), a = row offset (0 or $80)
+              'colours:', 'pha', 'lda #$7a3b', 'pha', 'ldy #$000c',
+              'letter:', 'lda $7e0701,x', 'and #$00ff', 'beq hashed', 'pha',
+              'lda $03,s'] + ['asl a', 'adc #$0000'] * 3 + ['eor $01,s', 'sta $03,s', 'pla', 'inx', 'dey', 'bne letter',
+              'hashed:', 'pla', 'jsr xorshift', 'jsr xorshift', 'cmp #$0000', 'bne seeded', 'lda #$0001', 'seeded:',
+              'pha', 'lda $03,s', 'tax', 'pla']
+           + ramp(SKIN) + ramp(HAIR) + ['pla', 'rts',
               'xorshift:', 'pha'] + ['asl a'] * 7 + ['eor $01,s', 'sta $01,s'] + ['lsr a'] * 9
-           + ['eor $01,s', 'sta $01,s', 'xba', 'and #$ff00', 'eor $01,s', 'plx', 'rts',
+           + ['eor $01,s', 'sta $01,s', 'xba', 'and #$ff00', 'eor $01,s', 'ply', 'rts',
               'darker:', 'pha', 'lsr a', 'and #$3def', 'pha', 'lda $03,s', 'lsr a', 'lsr a', 'and #$1ce7', 'clc', 'adc $01,s',
-              'plx', 'plx', 'rts'])
+              'ply', 'ply', 'rts'])
     return assemble(src, 0x010000 | FAMILY_CODE)
 
 def look(name, game, out):
