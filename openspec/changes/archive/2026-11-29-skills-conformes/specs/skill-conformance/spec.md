@@ -4,7 +4,7 @@
 Chaque skill suivie par git dans `.claude/skills/` SHALL respecter la spécification Agent Skills : `name` égal au nom de son dossier, en minuscules, chiffres et tirets ; `description` d'au plus 1 024 caractères ; `allowed-tools`, s'il est présent, en liste séparée par des espaces ; un champ `compatibility` qui dit que la skill vit dans ce dépôt et ce qu'elle demande (outils, ROM, émulateur).
 
 #### Scenario: Skill conforme
-- **WHEN** on lance `skills-ref validate .claude/skills/bank-curation`
+- **WHEN** on lance `agentskills validate .claude/skills/bank-curation` (paquet `skills-ref`)
 - **THEN** la validation passe
 
 #### Scenario: Prérequis dits
@@ -12,7 +12,7 @@ Chaque skill suivie par git dans `.claude/skills/` SHALL respecter la spécifica
 - **THEN** `compatibility` nomme ce dépôt, `uv`, `gh`, et la ROM et ares pour l'essai en jeu
 
 ### Requirement: Validation dans les tests
-Les tests SHALL lancer `skills-ref validate` sur chaque skill suivie par git, pour que le pipeline refuse une skill non conforme.
+Les tests SHALL passer chaque skill suivie par git, au validateur de référence (paquet `skills-ref`), pour que le pipeline refuse une skill non conforme.
 
 #### Scenario: Skill non conforme refusée
 - **WHEN** une pull request ajoute une skill dont `name` ne correspond pas à son dossier

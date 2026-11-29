@@ -1,7 +1,8 @@
 ---
 name: theme-curation
 description: Créer, relire, essayer en jeu ou accueillir un thème de Family Fraud (themes/<nom>/theme.json). À utiliser quand on veut faire un thème à partir d'une idée, juger un thème sur ses critères, le vérifier dans l'émulateur, ou relire une pull request qui ajoute un thème ou une ligne au tableau des thèmes publiés ailleurs.
-allowed-tools: Read, Glob, Grep, Edit(themes/**), Edit(banks/**), Bash(uv run --locked generator/familyfraud.py:*), Bash(uv run --locked generator/ffstate.py:*), Bash(gh repo view:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr comment:*), Bash(gh api repos/*/pulls/*/comments:*), Bash(git fetch origin pull/*), Bash(git show:*), Bash(git clone:*)
+allowed-tools: Read Glob Grep Edit(themes/**) Edit(banks/**) Bash(uv:*) Bash(gh:*) Bash(git:*)
+compatibility: Dans le dépôt family-fraud seulement (renvoie à themes/GUIDE.md et au générateur). Demande uv et gh ; l'essai en jeu demande la ROM et l'émulateur ares.
 license: MIT
 ---
 
@@ -54,7 +55,7 @@ Il faut la ROM et l'émulateur ares. Sans eux, dis-le et arrête-toi.
 
    Copie celle du moment voulu à côté de la ROM fabriquée, sous le nom d'un emplacement d'ares (`build/<nom>.bs1` … `.bs9`), puis charge-la par le menu **Tools → Load State**.
 3. **Sauter d'un écran à l'autre** au lieu de jouer : `uv run --locked generator/ffstate.py edit ENTRÉE SORTIE score1=310 time=99 control=2` (scores, secondes pour répondre, famille qui a la main). Le jeu se gagne au bout d'un nombre fixe de manches, pas à 300 points.
-4. **Touches d'ares** (disposition AZERTY, noms des touches tels que macOS les envoie) : manette 1, croix `i k j l`, A `z`, B `q`, Start `Return` ; manette 2, croix `h n b c`, A `s`, B `f`, Start `space`. Laisse au moins 0,4 s entre deux touches ; une touche peut se perdre, vérifie la saisie avant de la valider. La grille de lettres est linéaire : gauche depuis A mène à END.
+4. **Touches d'ares** (disposition AZERTY, noms des touches tels que macOS les envoie) : manette 1, croix `i k j l`, A `z`, B `q`, Start `Return` ; manette 2, croix `h n b c`, A `s`, B `f`, Start `space`. Pour taper une réponse, prends la suite de `uv run --locked generator/ffstate.py keys MOT [2]` (une touche par ligne, Start à la fin) au lieu de la calculer. Laisse au moins 0,4 s entre deux touches ; une touche peut se perdre, vérifie la saisie avant Start. Si le compteur risque de tomber, rends du temps à la sauvegarde (`ffstate.py edit … time=99`).
 5. Pour chaque écran, prends une capture et, si besoin, une sauvegarde (**Tools → Save State**), et compare à l'attendu : images à l'aperçu, couleurs des familles à `look` (`ffstate.py` lit les couleurs d'une sauvegarde), textes et musique à l'oreille et à l'œil.
 6. Rapporte écran par écran ce qui s'écarte de l'attendu, avec les captures (jamais publiées).
 

@@ -2,7 +2,7 @@
 adr: ADR-0007
 slug: skills-follow-the-agent-skills-specification
 title: The repository's skills follow the Agent Skills specification, and their tooling lives in the generator
-status: proposed
+status: accepted
 date: 2026-11-29
 authors: [Tristan Rivoallan]
 supersedes: []
@@ -12,7 +12,7 @@ supersedes: []
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -23,7 +23,7 @@ During the trials of 2026-11-29 the agent rewrote the same throwaway Python seve
 ## Decision
 
 1. **Skills follow the Agent Skills specification**: `name` matching the folder, `description` within its limit, `allowed-tools` space-separated, and a `compatibility` field stating that the skill works in this repository and what it needs.
-2. **`skills-ref validate` checks every tracked skill** in the test suite, so the pipeline refuses a non-conforming skill. `skills-ref` is a development dependency, admitted under [ADR-0020](engineering/ADR-0020-adding-dependencies.md).
+2. **The reference validator (`skills-ref`, command `agentskills validate`) checks every tracked skill** in the test suite, so the pipeline refuses a non-conforming skill. `skills-ref` is a development dependency, admitted under [ADR-0020](engineering/ADR-0020-adding-dependencies.md).
 3. **Curation criteria stay outside the skills**, in `banks/GUIDE.md` and `themes/GUIDE.md`, the single source that people read without an agent; skills point to them.
 4. **Code a skill runs lives in the generator** (`familyfraud.py`, `ffstate.py`), tested and covered like the rest (engineering [ADR-0007](engineering/ADR-0007-tests.md), tests), not in a skill's `scripts/` folder.
 5. **No other agent is declared** for now; ADR-0017's host list stays `claude-code`.

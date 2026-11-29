@@ -62,6 +62,10 @@ Les banques sont communes et publiées sous CC BY-SA 4.0 ; le code reste sous MI
 
 La clé facultative `credits` d'un thème dit, fichier par fichier, qui l'a fait, sous quelle licence, d'où il vient et comment (personne, photo, agent, modèle, domaine public, jeu d'origine). `check` vérifie la forme et refuse un crédit orphelin ; la relecture juge les droits (ADR-0006 du dépôt). `theme.json` et les textes d'un thème sont sous CC BY-SA 4.0, chaque fichier sous la licence de son crédit. Les thèmes publiés ailleurs sont listés dans le README à un commit épinglé.
 
+## Skills du dépôt
+
+Les skills suivies par git (`.claude/skills/bank-curation`, `.claude/skills/theme-curation`) suivent la [spécification Agent Skills](https://agentskills.io/specification) : `name` égal au dossier, `allowed-tools` en liste séparée par des espaces, `compatibility` qui dit qu'elles ne marchent que dans ce dépôt et ce qu'elles demandent. Un test les fait passer par le validateur de référence (`skills-ref`, commande `agentskills validate`). Les critères restent dans `banks/GUIDE.md` et `themes/GUIDE.md`, et le code qu'une skill lance vit dans le générateur, testé : `familyfraud.py similar` (comparaison au jeu d'origine sans en afficher le texte), `ffstate.py keys` et `ffstate.py edit` (ADR-0007 du dépôt).
+
 ## Erreurs
 
 Une erreur de thème sort sur une ligne qui nomme le fichier et la clé, avant toute écriture. Une erreur de place sort avec le nom de l'élément et le dépassement.
