@@ -9,7 +9,7 @@ Le dépôt contient aussi un premier thème, `themes/fraud/`, en français.
 ## Ce qu'il faut
 
 - [uv](https://docs.astral.sh/uv/), qui installe Python 3.12 ou plus et la seule dépendance du générateur, pydantic, aux versions du verrou `uv.lock`.
-- Votre copie du jeu : 512 Ko, SHA-1 `3f20c2c8749ccee3a53732b41ae026bf3aaa2158`.
+- Votre copie du jeu : 512 Ko, SHA-1 `3f20c2c8749ccee3a53732b41ae026bf3aaa2158`. Vous pouvez la ranger dans `rom/` : git ignore tout fichier `.sfc`.
 - Un émulateur. Seul [ares](https://ares-emu.net) a été essayé.
 
 ## Fabriquer un jeu
@@ -36,7 +36,7 @@ Un thème est un dossier avec un fichier `theme.json`. Toutes les clés sont fac
 uv run --locked generator/familyfraud.py
 ```
 
-Le plus simple est de copier `themes/fraud/` et de changer les questions. Son `theme.json` commence par `"$schema": "../../theme.schema.json"` : un éditeur qui lit les schémas JSON (VS Code, par exemple) signale alors une clé inconnue ou une valeur hors limites pendant la frappe. Gardez cette ligne, en ajustant le chemin si votre thème est ailleurs.
+Le plus simple est de copier `themes/fraud/` et de choisir d'autres banques de questions (voir plus bas). Son `theme.json` commence par `"$schema": "../../theme.schema.json"` : un éditeur qui lit les schémas JSON (VS Code, par exemple) signale alors une clé inconnue ou une valeur hors limites pendant la frappe. Gardez cette ligne, en ajustant le chemin si votre thème est ailleurs.
 
 Pour vérifier un thème sans fabriquer de jeu ni avoir la ROM sous la main :
 
@@ -45,6 +45,50 @@ uv run --locked generator/familyfraud.py check themes/mon-theme
 ```
 
 Chaque problème sort sur une ligne qui nomme le fichier et la clé : une clé inconnue, une valeur hors limites, un fichier introuvable.
+
+## Les banques de questions
+
+Les questions ne sont pas écrites dans les thèmes mais dans des **banques**, une par fichier, rangées par langue : `banks/fr/`, `banks/en/`. Un thème déclare sa langue et choisit ses banques :
+
+```json
+"language": "fr",
+"questions": {"banks": ["banks/fr/family-fraud.json", "banks/fr/une-autre.json"]}
+```
+
+Le générateur réunit leurs questions dans l'ordre donné, retire une question déjà vue, et garde les 1 536 premières pour les manches principales et les 512 premières pour le Fast Money. Sans question de Fast Money, le Fast Money reprend les manches principales. Un chemin se cherche d'abord à côté de `theme.json`, puis à la racine du dépôt.
+
+Une banque ressemble à ceci :
+
+```json
+{
+ "$schema": "../../bank.schema.json",
+ "language": "fr",
+ "title": "Cuisine",
+ "authors": ["Votre nom"],
+ "source": "sondage",
+ "main": [{"q": "CITEZ UN FROMAGE QUI SENT FORT", "answers": [["MUNSTER", 45], ["MAROILLES", 25]]}],
+ "fast_money": [{"q": "CITEZ UNE BOISSON CHAUDE", "answers": [["CAFE", 45], ["THE", 25], ["CHOCOLAT", 12], ["TISANE/INFUSION", 10], ["LAIT", 5], ["SOUPE", 3]]}]
+}
+```
+
+`source` dit d'où viennent les points : `sondage` si vous avez vraiment posé les questions à des gens, `inventé` sinon.
+
+**Les règles d'une banque**, vérifiées par `check` et par le pipeline :
+
+- **Réponses en capitales, lettres, chiffres et espaces seulement.** Les joueurs tapent leur réponse sur une grille sans ponctuation, et une réponse qui contient une minuscule devient introuvable (essai en jeu). Les accents des réponses sont retirés.
+- **Une réponse acceptée sous plusieurs formes s'écrit avec `/`** : `BANANE/BANANES`, `BUS/AUTOBUS`.
+- **Au moins 6 réponses par question de Fast Money** : au Fast Money, une saisie non prévue rapporte zéro.
+- **Questions en français** : capitales, accents É È Ê À Ç Ù Â Î Ô Û, et la ponctuation `, . ' " ? & ! $ -`. Les signes `# ( ) + / ; = [ ] ^` sont pris par les accents.
+- **Questions en anglais** : pas d'accents, mais toute la ponctuation ci-dessus.
+- **Rien de tiré du jeu d'origine.**
+
+Pour vérifier une banque sans la ROM :
+
+```bash
+uv run --locked generator/familyfraud.py check banks/fr/ma-banque.json
+```
+
+Pour proposer une banque : ajoutez le fichier dans `banks/<langue>/` et ouvrez une pull request. Le pipeline vérifie chaque banque du dépôt ; une banque fautive bloque la fusion, avec un message qui nomme le fichier et la question.
 
 ## Vérifier l'outil
 
@@ -98,7 +142,8 @@ Le code et le thème Family Fraud sont sous licence MIT (voir `LICENSE`), © Con
 
 ## Limites connues
 
-- Les accents passent dans les questions (É È Ê À Ç Ù Â Î Ô Û), pas dans les réponses ni dans les menus.
+- Les accents passent dans les questions françaises (É È Ê À Ç Ù Â Î Ô Û), pas dans les réponses ni dans les menus.
+- Les règles des réponses viennent d'essais en jeu limités à la manche Bullseye ; on ne sait pas encore si le jeu tire ses questions au hasard ou dans l'ordre.
 - La place est celle du jeu d'origine : les décors n'acceptent presque aucune forme nouvelle, les sons ont moins de 1 Ko de marge.
 - Non réglables : les montants de la manche Bullseye, les minuteurs du Fast Money, les percussions d'un MIDI quelconque.
 - Le générateur a été écrit vite et n'a été essayé que sur une seule machine et un seul émulateur.

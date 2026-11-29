@@ -27,6 +27,10 @@ flowchart LR
   place -- non --> arret[arrêt : motifs en trop]
 ```
 
+## Banques de questions et langue
+
+Les questions vivent dans des banques (`banks/<langue>/<nom>.json`, ADR-0001 du dépôt), qu'un thème choisit et que `read_theme` fusionne avant tout le reste : `build` ne voit qu'une liste de questions, comme avant. La langue du thème (`fr` par défaut, ou `en`) décide des accents : en français, les dix capitales accentuées sont dessinées à la place de signes que les questions françaises n'emploient donc pas ; en anglais, la police reste celle d'origine et ces signes restent disponibles. Les réponses se tapent sur une grille de lettres et de chiffres : elles n'ont ni ponctuation, ni minuscules.
+
 ## Erreurs
 
 Une erreur de thème sort sur une ligne qui nomme le fichier et la clé, avant toute écriture. Une erreur de place sort avec le nom de l'élément et le dépassement.

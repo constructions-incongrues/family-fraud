@@ -3,8 +3,8 @@
   familyfraud.py extract  ORIGINAL.sfc THEME_DIR       write the ROM's questions, texts, music and screens as editable files
   familyfraud.py build    THEME_DIR ORIGINAL.sfc OUT.sfc
   familyfraud.py selftest ORIGINAL.sfc                 extract, rebuild, compare
-  familyfraud.py check    THEME_DIR                    validate a theme without building it
-  familyfraud.py schema                                print the JSON Schema of theme.json
+  familyfraud.py check    THEME_DIR | BANK.json        validate a theme or a question bank without the ROM
+  familyfraud.py schema   [bank]                       print the JSON Schema of theme.json, or of a bank
 
 THEME_DIR/theme.json (every key optional; a value may be inline data or the name of a JSON file beside it):
   "questions": {"main": [...], "fast_money": [...]}  each {"q": "CITEZ ...", "answers": [["RAT", 40], ["GOELAND/MOUETTE", 10]]}
@@ -52,12 +52,17 @@ def series_end(orig, series):
 ACCENTS = {'É': '#', 'È': '(', 'Ê': ')', 'À': '+', 'Ç': '/', 'Ù': ';', 'Â': '=', 'Î': '[', 'Ô': ']', 'Û': '^'}
 UNACCENT = dict(zip('ÉÈÊËÀÂÄÇÎÏÔÖÙÛÜŸ', 'EEEEAAACIIOOUUUY')); UNACCENT.update({'Œ': 'OE', 'Æ': 'AE'})
 
-def question_text(q):
+def question_text(q, language='fr'):
     """{'q': ..., 'answers': [[text, points], ...]} -> the game's one-line form. '/' separates accepted variants;
-    a lower-case letter is kept only with "keep_case" (the original marks some answer letters this way)."""
+    a lower-case letter is kept only with "keep_case" (the original marks some answer letters this way).
+    In French the accented capitals are drawn over punctuation; English keeps that punctuation and has no accents."""
     up = lambda s: ''.join(c if c.islower() and q.get('keep_case') else c.upper() for c in s)
     plain = lambda s: ''.join(UNACCENT.get(c, c) for c in s)
-    question = ''.join(ACCENTS.get(c) or UNACCENT.get(c, c) for c in up(q['q']))
+    if language == 'en':
+        assert not any(c in UNACCENT for c in up(q['q'])), 'no accented letters in English: %s' % q['q']
+        question = up(q['q'])
+    else:
+        question = ''.join(ACCENTS.get(c) or UNACCENT.get(c, c) for c in up(q['q']))
     return question + ''.join('%%%d@%s' % (pts, plain(up(a)).replace('/', '\\')) for a, pts in q['answers'])
 
 def question_dict(text):
@@ -99,13 +104,13 @@ def fit_token_table(rom, orig, texts):
     except ValueError:
         F.write_tables(rom, F.best_tokens(texts)); return True
 
-def patch_questions(rom, orig, questions, series='A'):
+def patch_questions(rom, orig, questions, series='A', language='fr'):
     """Lay the questions out back to back from the start of the series' area. The game finds an entry's bank
     from its slot number alone, so slots past the last question cycle through the entries of the last bank used."""
     tab, slots, start, bank0 = SERIES[series]; limit = series_end(orig, series)
     questions = questions[:slots]; pos, where = start, []
     for q in questions:
-        text = question_text(q)
+        text = question_text(q, language)
         assert F.ENTRY.match(text), 'bad question: %s' % text
         enc = F.encode(bytes(rom), text); where.append(pos)
         assert pos + len(enc) <= limit, 'too many questions: series %s is full at question %d' % (series, len(where))
@@ -846,8 +851,8 @@ def patch_settings(rom, orig, settings):
 
 # ---------------------------------------------------------------- the theme format (ADR-0005)
 # theme.schema.json is derived from these models (`familyfraud.py schema`); the models are authoritative.
-from typing import Annotated
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, field_validator
+from typing import Annotated, Literal
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, field_validator, model_validator
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -870,6 +875,84 @@ class Settings(Strict):
 
 FileName = Annotated[str, Field(min_length=1, description='a file beside theme.json')]
 QuestionsData = Questions | list[Question]
+
+# ---------------------------------------------------------------- question banks (ADR-0001 of this repository)
+# What the game can show in a question, by language: French gives up the punctuation its accented capitals are
+# drawn over (ACCENTS); answers are typed on a grid of letters and digits, so they hold nothing else.
+SHOWN = {'fr': set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ,.'\"?&!$-") | set(ACCENTS) | set(UNACCENT),
+         'en': set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ,.'\"?&!$-#()+/;=[]^")}
+TYPED = set('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 /')
+FAST_MONEY_ANSWERS = 6                                   # a typed answer nobody listed scores nothing
+
+class BankQuestion(Strict):
+    q: str = Field(min_length=1, description='the question; see the bank rules in the README')
+    answers: list[tuple[str, int]] = Field(min_length=1, description='[answer, points]; capitals; "/" separates accepted spellings')
+
+class Bank(Strict):
+    model_config = ConfigDict(extra='forbid', title='Family Fraud question bank', populate_by_name=True)
+    schema_: str | None = Field(None, alias='$schema')
+    language: Literal['fr', 'en']
+    title: str = Field(min_length=1)
+    authors: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
+    source: Literal['sondage', 'inventé'] = Field(description='where the points come from: a survey, or invented')
+    main: list[BankQuestion] | None = Field(None, description='main rounds')
+    fast_money: list[BankQuestion] | None = Field(None, description='Fast Money: at least %d answers each' % FAST_MONEY_ANSWERS)
+
+    @model_validator(mode='after')
+    def playable(self):
+        assert self.main or self.fast_money, 'a bank needs at least one of main and fast_money'
+        problems = []
+        for series in ('main', 'fast_money'):
+            for i, x in enumerate(getattr(self, series) or [], 1):
+                where = '%s %d « %s »' % (series, i, x.q)
+                bad = sorted(set(x.q.upper()) - SHOWN[self.language])
+                if bad: problems.append('%s: the game cannot show %s' % (where, ' '.join(bad)))
+                for a, _ in x.answers:
+                    if set(''.join(UNACCENT.get(c, c) for c in a.upper())) - TYPED:
+                        problems.append('%s: answer « %s »: only letters, digits, spaces and / can be typed' % (where, a))
+                if series == 'fast_money' and len(x.answers) < FAST_MONEY_ANSWERS:
+                    problems.append('%s: %d answers, at least %d' % (where, len(x.answers), FAST_MONEY_ANSWERS))
+        assert not problems, '; '.join(problems)
+        return self
+
+class QuestionsFromBanks(Strict):
+    banks: list[FileName] = Field(min_length=1, description='bank files, merged in this order: beside theme.json, else from the repository')
+
+REPOSITORY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def read_bank(path):
+    """one bank file, validated -> dict. Exits with one line per problem, each naming the file."""
+    try:
+        return Bank.model_validate(json.load(open(path, encoding='utf-8'))).model_dump(exclude_none=True, exclude={'schema_'})
+    except OSError:
+        sys.exit('%s: bank not found' % path)
+    except ValueError as e:
+        errors = e.errors() if isinstance(e, ValidationError) else [{'loc': (), 'msg': str(e)}]
+        sys.exit('\n'.join('%s: %s%s' % (path, '.'.join(map(str, x['loc'])) + ': ' if x['loc'] else '',
+                                          x['msg'].removeprefix('Assertion failed, ').removeprefix('Value error, ')) for x in errors))
+
+def merge_banks(theme_dir, names, language):
+    """-> {'main': [...], 'fast_money': [...] if any, 'from_banks': [...], 'repeats': n}; stops on any bank problem"""
+    seen, out, report, repeats, problems = set(), {'main': [], 'fast_money': []}, [], 0, []
+    for name in names:
+        path = next((p for p in (os.path.join(theme_dir, name), os.path.join(REPOSITORY, name)) if os.path.exists(p)), None)
+        if path is None: problems.append('%s: bank not found' % name); continue
+        try: b = read_bank(path)
+        except SystemExit as e: problems.append(str(e)); continue
+        if b['language'] != language: problems.append('%s: bank is in %s, the theme in %s' % (name, b['language'], language)); continue
+        counts = []
+        for series in ('main', 'fast_money'):
+            kept = 0
+            for x in b.get(series, []):
+                key = x['q'].strip().upper()
+                if key in seen: repeats += 1; continue
+                seen.add(key); out[series].append(x); kept += 1
+            counts.append(kept)
+        report.append('%s: %d + %d' % (os.path.basename(name), *counts))
+    if problems: sys.exit('\n'.join(problems))
+    out['main'] = out['main'][:F.N_A]; out['fast_money'] = out['fast_money'][:F.N_B]
+    if not out['fast_money']: del out['fast_money']       # no Fast Money: the main series is reused, as before
+    return dict(out, from_banks=report, repeats=repeats)
 TextsData = dict[str, str]
 PalettesData = dict[str, list[list[str] | None]]   # None: a row the screen does not use
 InstrumentsData = list[Annotated[list[int], Field(min_length=8, max_length=8)]]
@@ -878,7 +961,8 @@ class Theme(Strict):
     model_config = ConfigDict(extra='forbid', title='Family Fraud theme', populate_by_name=True)
     schema_: str | None = Field(None, alias='$schema')
     name: str | None = None
-    questions: FileName | QuestionsData | None = None
+    language: Literal['fr', 'en'] = Field('fr', description='fr draws the accented capitals; en has no accents')
+    questions: FileName | QuestionsFromBanks | QuestionsData | None = None
     questions2: list[Question] | None = Field(None, description='deprecated: Fast Money when "questions" is a list')
     settings: Settings | None = None
     family_names: list[Annotated[str, Field(min_length=1, max_length=10)]] | None = Field(None, min_length=8, max_length=8)
@@ -926,11 +1010,23 @@ def read_theme(theme_dir):
             try: theme[key] = TypeAdapter(shape).dump_python(TypeAdapter(shape).validate_json(open(f, 'rb').read()))
             except OSError: problems.append('%s: file not found' % f)
             except ValidationError as e: problems += ['%s: %s: %s' % (f, '.'.join(map(str, x['loc'])), x['msg']) for x in e.errors()]
+    if isinstance(theme.get('questions'), dict) and 'banks' in theme['questions']:
+        theme['questions'] = merge_banks(theme_dir, theme['questions']['banks'], theme['language'])
+    q = theme.get('questions')
+    if theme['language'] == 'en' and q:
+        q = q if isinstance(q, dict) else {'main': q}
+        problems += ['questions: no accented letters in English: %s' % x['q'] for s in ('main', 'fast_money') for x in q.get(s) or []
+                     if any(c in UNACCENT for c in x['q'].upper())]
     named = [theme.get('sign'), theme.get('logo')] + theme.get('contestants', []) + list(theme['screens'].values()) + list(theme['tiles'].values())
     named += list(theme.get('sounds', {}).values()) + [v for v in theme.get('music', {}).values() if v.lower().endswith(('.mid', '.midi'))]
     problems += ['%s: file not found' % os.path.join(theme_dir, f) for f in named if f and not os.path.exists(os.path.join(theme_dir, f))]
     if problems: sys.exit('\n'.join(problems))
     return theme
+
+def check(path):
+    """a bank file or a theme folder, validated without the ROM"""
+    if os.path.isfile(path): read_bank(path); print('%s: bank ok' % path)
+    else: read_theme(path); print('%s: theme ok' % path)
 
 # ---------------------------------------------------------------- build, extract, self-test
 def load(rom_path):
@@ -946,10 +1042,11 @@ def build(theme_dir, rom_path, out_path):
     if theme.get('questions'):
         q = data('questions'); q = q if isinstance(q, dict) else {'main': q, 'fast_money': theme.get('questions2')}
         second = q.get('fast_money') or q['main']        # no second list: reuse the main one, so nothing stays original
-        texts = [question_text(x) for x in q['main'] + second]
+        language = theme['language']; texts = [question_text(x, language) for x in q['main'] + second]
+        if q.get('from_banks'): done.append('banks %s, %d repeat(s) dropped' % (', '.join(q['from_banks']), q['repeats']))
         if fit_token_table(rom, orig, texts): done.append('own letter table')
-        if any(c in ACCENTS.values() for s in texts for c in s.split('%')[0]): patch_accent_glyphs(rom); done.append('accented letters')
-        patch_questions(rom, orig, q['main'], 'A'); patch_questions(rom, orig, second, 'B')
+        if language == 'fr' and any(c in ACCENTS.values() for s in texts for c in s.split('%')[0]): patch_accent_glyphs(rom); done.append('accented letters')
+        patch_questions(rom, orig, q['main'], 'A', language); patch_questions(rom, orig, second, 'B', language)
         done.append('%d + %d questions' % (len(q['main']), len(second)))
     if theme.get('settings'): patch_settings(rom, orig, theme['settings']); done.append('settings')
     if theme.get('texts'): patch_texts(rom, orig, data('texts')); done.append('%d texts' % len(data('texts')))
@@ -1037,6 +1134,6 @@ if __name__ == '__main__':
     if cmd == 'extract': extract(*sys.argv[2:4])
     elif cmd == 'selftest': selftest(sys.argv[2])
     elif cmd == 'build': build(*sys.argv[2:5])
-    elif cmd == 'check': read_theme(sys.argv[2]); print('%s: theme ok' % sys.argv[2])
-    elif cmd == 'schema': print(json.dumps(Theme.model_json_schema(by_alias=True), indent=1, ensure_ascii=False))
+    elif cmd == 'check': check(sys.argv[2])
+    elif cmd == 'schema': print(json.dumps((Bank if sys.argv[2:] == ['bank'] else Theme).model_json_schema(by_alias=True), indent=1, ensure_ascii=False))
     else: sys.exit(__doc__)

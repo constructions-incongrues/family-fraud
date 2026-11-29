@@ -1,0 +1,246 @@
+{
+ "$schema": "../../bank.schema.json",
+ "language": "fr",
+ "title": "Family Fraud",
+ "authors": [
+  "Tristan Rivoallan"
+ ],
+ "source": "inventé",
+ "main": [
+  {
+   "q": "CITEZ UN ANIMAL QUI FOUILLE LES POUBELLES",
+   "answers": [
+    [
+     "RAT",
+     40
+    ],
+    [
+     "CHAT",
+     30
+    ],
+    [
+     "CHIEN",
+     20
+    ],
+    [
+     "GOÉLAND/MOUETTE",
+     10
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN FROMAGE QUI SENT TRÈS FORT",
+   "answers": [
+    [
+     "MUNSTER",
+     45
+    ],
+    [
+     "MAROILLES",
+     25
+    ],
+    [
+     "CAMEMBERT",
+     20
+    ],
+    [
+     "ROQUEFORT",
+     10
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE EXCUSE POUR ÊTRE EN RETARD À L'ÉCOLE",
+   "answers": [
+    [
+     "TRAIN/MÉTRO",
+     50
+    ],
+    [
+     "RÉVEIL",
+     30
+    ],
+    [
+     "BOUCHON",
+     15
+    ],
+    [
+     "CHAT",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON FRAUDE, ÇA OU LÀ",
+   "answers": [
+    [
+     "IMPÔTS",
+     40
+    ],
+    [
+     "MÉTRO/TRAIN",
+     30
+    ],
+    [
+     "EXAMEN",
+     20
+    ],
+    [
+     "ASSURANCE",
+     10
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE COULEUR DU DRAPEAU FRANÇAIS",
+   "answers": [
+    [
+     "BLANC",
+     25
+    ],
+    [
+     "BLEU",
+     40
+    ],
+    [
+     "ROUGE",
+     35
+    ]
+   ]
+  }
+ ],
+ "fast_money": [
+  {
+   "q": "CITEZ UN JOUR DE LA SEMAINE",
+   "answers": [
+    [
+     "LUNDI",
+     25
+    ],
+    [
+     "VENDREDI",
+     20
+    ],
+    [
+     "DIMANCHE",
+     18
+    ],
+    [
+     "SAMEDI",
+     15
+    ],
+    [
+     "MERCREDI",
+     10
+    ],
+    [
+     "MARDI",
+     7
+    ],
+    [
+     "JEUDI",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN INSTRUMENT DE MUSIQUE",
+   "answers": [
+    [
+     "GUITARE",
+     30
+    ],
+    [
+     "PIANO",
+     25
+    ],
+    [
+     "VIOLON",
+     13
+    ],
+    [
+     "BATTERIE",
+     10
+    ],
+    [
+     "FLUTE",
+     8
+    ],
+    [
+     "TROMPETTE",
+     6
+    ],
+    [
+     "ACCORDEON",
+     5
+    ],
+    [
+     "SAXOPHONE/SAXO",
+     3
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN MOYEN DE TRANSPORT",
+   "answers": [
+    [
+     "VOITURE/AUTO",
+     30
+    ],
+    [
+     "TRAIN",
+     22
+    ],
+    [
+     "VELO",
+     15
+    ],
+    [
+     "METRO",
+     10
+    ],
+    [
+     "BUS/AUTOBUS",
+     10
+    ],
+    [
+     "AVION",
+     8
+    ],
+    [
+     "BATEAU",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE BOISSON CHAUDE",
+   "answers": [
+    [
+     "CAFE",
+     45
+    ],
+    [
+     "THE",
+     25
+    ],
+    [
+     "CHOCOLAT/CHOCOLAT CHAUD",
+     12
+    ],
+    [
+     "TISANE/INFUSION",
+     10
+    ],
+    [
+     "LAIT/LAIT CHAUD",
+     5
+    ],
+    [
+     "SOUPE/BOUILLON",
+     3
+    ]
+   ]
+  }
+ ]
+}

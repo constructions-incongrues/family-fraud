@@ -79,6 +79,27 @@
    "title": "Questions",
    "type": "object"
   },
+  "QuestionsFromBanks": {
+   "additionalProperties": false,
+   "properties": {
+    "banks": {
+     "description": "bank files, merged in this order: beside theme.json, else from the repository",
+     "items": {
+      "description": "a file beside theme.json",
+      "minLength": 1,
+      "type": "string"
+     },
+     "minItems": 1,
+     "title": "Banks",
+     "type": "array"
+    }
+   },
+   "required": [
+    "banks"
+   ],
+   "title": "QuestionsFromBanks",
+   "type": "object"
+  },
   "Settings": {
    "additionalProperties": false,
    "properties": {
@@ -176,12 +197,25 @@
    "default": null,
    "title": "Name"
   },
+  "language": {
+   "default": "fr",
+   "description": "fr draws the accented capitals; en has no accents",
+   "enum": [
+    "fr",
+    "en"
+   ],
+   "title": "Language",
+   "type": "string"
+  },
   "questions": {
    "anyOf": [
     {
      "description": "a file beside theme.json",
      "minLength": 1,
      "type": "string"
+    },
+    {
+     "$ref": "#/$defs/QuestionsFromBanks"
     },
     {
      "$ref": "#/$defs/Questions"
