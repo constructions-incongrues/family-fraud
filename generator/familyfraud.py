@@ -24,7 +24,8 @@ THEME_DIR/theme.json (every key optional; a value may be inline data or the name
                (answer board, big letters, families drawn as background), question_frames, title_coin, the three
                fonts, the four family line-ups, the host. Sheets mixing several palettes show approximate colours.
   "sign":  "sign.png"   second word of the studio sign, shrunk to 32x8; anything not background is ink
-  "logo":  "logo.png"   face-on lettering of the spinning title coin, shrunk to 119x66; dark = shadow, light = ink
+  "logo":  "logo.png"   face-on lettering of the spinning title coin, shrunk to 119x66; dark = the coin's blue face (fill an
+               oval behind the letters, or the coin loses its face and stray tiles show), light = ink
                PNG background = its transparent pixels, or failing that the top-left pixel's colour. A .txt character grid
                also works (sign: . # +   logo: . o + #).
   "contestants": ["left.png", "right.png"]   the family answering on the left and the one on the right, beside
@@ -965,7 +966,8 @@ def look(name, game, out):
 
 # ---------------------------------------------------------------- preview of a theme's pictures
 PREVIEW_SCALE = 4                                         # each game pixel drawn as 4x4, no smoothing
-PREVIEW_INKS = {'#': (232, 184, 48), 'o': (255, 240, 160), '+': (96, 48, 16)}   # sign and logo inks, approximate
+PREVIEW_INKS = {'#': (232, 184, 48), '+': (96, 48, 16)}                          # sign: ink, drop shadow (approximate)
+LOGO_INKS = {'#': (40, 60, 170), 'o': (240, 200, 60), '+': (255, 240, 180)}       # logo: coin face, ink, light (approximate)
 
 def scaled_png(path, w, h, pixel):
     """pixel(x, y) -> (r, g, b, a) for a w x h picture, written PREVIEW_SCALE times larger"""
@@ -999,7 +1001,8 @@ def preview(theme_dir, out_dir, game=None):
     for key, w, h in (('logo', 119, 66), ('sign', 32, 8)):
         if theme.get(key):
             grid = load_grid(inside(theme[key]), key)
-            jobs.append((key + '.png', w, h, lambda x, y, g=grid: PREVIEW_INKS[g[y][x]] + (255,) if g[y][x] in PREVIEW_INKS else (0, 0, 0, 0)))
+            inks = LOGO_INKS if key == 'logo' else PREVIEW_INKS
+            jobs.append((key + '.png', w, h, lambda x, y, g=grid, inks=inks: inks[g[y][x]] + (255,) if g[y][x] in inks else (0, 0, 0, 0)))
     if game:
         orig = load(game); rom = bytearray(orig)
         if theme.get('palettes'): patch_palettes(rom, theme['palettes'])

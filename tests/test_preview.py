@@ -44,6 +44,8 @@ def test_logo_and_sign_from_pictures_and_from_character_grids(tmp_path):
     w, h, px = G.read_png(str(tmp_path / "out" / "sign.png"))
     assert (w, h) == (32 * G.PREVIEW_SCALE, 8 * G.PREVIEW_SCALE)
     assert px[0][:3] == G.PREVIEW_INKS["#"] and px[-1][3] == 0
+    w, h, px = G.read_png(str(tmp_path / "out" / "logo.png"))
+    assert G.LOGO_INKS["#"] in {p[:3] for p in px}       # dark pixels drawn as the coin face
 
 
 def test_a_theme_without_pictures_previews_nothing(tmp_path, capsys):

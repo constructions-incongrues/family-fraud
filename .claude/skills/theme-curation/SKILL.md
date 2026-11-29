@@ -21,7 +21,7 @@ Quatre gestes. Demande lequel si la demande ne le dit pas.
 ## Créer
 
 1. Pars d'une intention (« un thème pour l'anniversaire de Paul »). Demande la langue et le nom du dossier si besoin.
-2. Propose un **plan** élément par élément : banques (existantes, ou à écrire avec `bank-curation`), huit noms de familles (49 lettres en tout), logo et enseigne en **grilles de caractères** (`logo.txt` : `. o + #`, 119×66 ; `sign.txt` : `. # +`, 32×8), musique (mélodie en notes `C4 D4 E4:2 R`, ou MIDI), candidats, réglages (`answer_seconds`, options, `family_colours`).
+2. Propose un **plan** élément par élément : banques (existantes, ou à écrire avec `bank-curation`), huit noms de familles (49 lettres en tout), logo et enseigne en **grilles de caractères** (`logo.txt` : `. o + #`, 119×66, où `#` peint la face bleue de la pièce : **un ovale plein derrière les lettres**, sinon la pièce perd sa face et des tuiles parasites s'affichent ; `o` les lettres ; `sign.txt` : `. # +`, 32×8), musique (mélodie en notes `C4 D4 E4:2 R`, ou MIDI), candidats, réglages (`answer_seconds`, options, `family_colours`).
 3. **Fais valider chaque élément**, un par un, avec l'outil de question quand il existe : garder, écarter, corriger. N'écris qu'un élément validé.
 4. Ce que tu dessines ou composes est crédité `"made": "agent"`, `"author": "Claude"`. Une image d'un modèle externe ne s'utilise qu'après accord sur la dépendance (ADR-0020), créditée `"made": "modèle"` avec le modèle dans `source`. Un air connu se crédite `"made": "domaine public"` seulement s'il l'est.
 5. Écris `themes/<nom>/theme.json` (avec `"$schema": "../../theme.schema.json"`), lance `check`, puis `preview`, et montre l'aperçu.
@@ -38,7 +38,7 @@ Quatre gestes. Demande lequel si la demande ne le dit pas.
 Il faut la ROM et l'émulateur ares. Sans eux, dis-le et arrête-toi.
 
 1. Fabrique la ROM dans `build/` : `uv run --locked generator/familyfraud.py build themes/<nom> rom/Family\ Feud\ \(USA\).sfc build/<nom>.sfc`.
-2. **Sauvegardes de référence** : elles sont dans `rom/states/` (ignoré par git), une par moment, prises sur un jeu fabriqué (leur mémoire ne dépend pas du thème) :
+2. **Sauvegardes de référence** : elles sont dans `rom/states/` (ignoré par git), une par moment, prises sur un jeu fabriqué. **Une sauvegarde garde ce qui était déjà dessiné et chargé quand on l'a prise** (images à l'écran, texte de la question en cours) : juge le thème seulement après que le jeu a redessiné, à la question ou à l'écran suivants. Les scores, la famille qui a la main et le nombre de familles, eux, valent pour n'importe quel thème :
 
    | Fichier | Moment |
    |---|---|

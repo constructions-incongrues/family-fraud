@@ -25,6 +25,8 @@ Une image se juge **dans l'aperçu**, pas à sa taille d'origine. Un candidat ga
 - Bien : un personnage aux formes simples, de grands aplats, un fort contraste visage/fond.
 - Mal : une photo de groupe réduite à 32×64 (une tache), un logo à lettres fines qui disparaissent.
 
+Le logo est la face de la pièce qui tourne au titre : ses pixels sombres (`#` dans une grille) peignent **la face bleue de la pièce**. Dessinez un ovale plein derrière les lettres, comme le logo de Fraud ; sans lui, la pièce perd sa face et des morceaux d'image s'affichent dans les coins de l'écran (essai en jeu du 2026-11-29).
+
 <a id="t2"></a>
 
 ### T2. Des droits qui tiennent debout

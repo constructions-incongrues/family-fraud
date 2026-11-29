@@ -58,6 +58,15 @@ Séance du 2026-11-29 (ticket #61) : aperçu d'abord ; crédits vérifiés ; th�
 
 Chaque étape peut être sa propre pull request ; le change s'archive dans celle qui coche la dernière tâche.
 
+## Essai (2026-11-29)
+
+Thème « Family Breizh » créé avec la skill à partir d'une intention : huit éléments proposés et validés un par un (deux corrigés : le nom, et les candidats redessinés en bigoudène et en homme au chapeau rond), puis relu et essayé en jeu.
+
+- **Le logo validé ne passait pas en jeu.** Les pixels sombres du logo peignent la face bleue de la pièce, pas une ombre : sans ovale plein derrière les lettres, la pièce perdait sa face et des tuiles parasites s'affichaient dans les coins. L'aperçu le cachait en dessinant ces pixels en or. Corrigé : couleurs de l'aperçu, guide (T1), skill, aide du générateur ; le logo de Breizh repose désormais sur un ovale, vérifié en jeu.
+- **Une sauvegarde garde l'écran de la ROM qui l'a prise** (images, question en cours) : on juge un thème après que le jeu a redessiné. La skill le dit.
+- Les écrans des noms, le face-à-face (candidats du thème, questions de la banque) et les couleurs des familles se sont vérifiés sans jouer, par les sauvegardes de référence.
+- La musique n'a pas été écoutée par l'agent ; elle reste à juger à l'oreille.
+
 ## Open Questions
 
 - Faut-il un critère T7 pour les vraies personnes, en conseil comme C7 ? Laissé ouvert par choix.
