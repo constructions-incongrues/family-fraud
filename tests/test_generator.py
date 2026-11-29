@@ -629,6 +629,10 @@ def tile(data, c, tx=0, ty=0):
 FIVE = [(255, 0, 0, 255), (0, 255, 0, 255), (0, 0, 255, 255), (255, 255, 0, 255), (0, 255, 255, 255)]
 
 
+def test_each_select_position_names_its_own_line_up_sheet():
+    assert [G.PACKED[name][0][0] for name in G.LINEUP_SHEETS] == [block for block, _, _, _ in G.FAMILIES]
+
+
 def test_a_family_takes_its_own_colour_row(tmp_path):
     rom = families_rom(); orig = bytes(rom)
     G.patch_families(rom, orig, [portraits(tmp_path, FIVE)] * 2)
@@ -689,6 +693,15 @@ def test_portraits_too_detailed_for_the_space_are_refused(tmp_path):
         G.write_png(noisy[-1], 32, 64, [((x * 37 + i) % 256, (x * 91) % 256, (x * 13) % 256, 255) for x in range(32 * 64)])
     with pytest.raises(AssertionError, match="family 1: portraits too detailed"):
         G.patch_families(rom, orig, [noisy])
+
+
+def test_a_face_off_pose_of_another_width_is_refused(tmp_path):
+    rom = families_rom(); orig = bytes(rom)
+    table = G.SCENES[0][1]; pose = G.PERSON_POSES[G.FAMILIES[0][2]][0]
+    flags = struct.unpack_from("<H", rom, table + 4 * pose + 2)[0]
+    struct.pack_into("<H", rom, table + 4 * pose + 2, flags & ~0x1F)                # width 1
+    with pytest.raises(AssertionError, match="family 1: unexpected pose width in scene 20000"):
+        G.patch_families(rom, orig, [portraits(tmp_path, FIVE)])
 
 
 # ---------------------------------------------------------------- the emulator-state reader

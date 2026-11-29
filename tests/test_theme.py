@@ -56,6 +56,7 @@ def test_one_to_four_families_of_five_portraits_are_accepted(tmp_path, n):
     (families(5), "families: List should have at most 4 items"),
     (lambda t: t.update(families=[["family-left.png"] * 5]), "families already draws the contestants; drop contestants"),
     (lambda t: (families(1)(t), t["families"][0].__setitem__(4, "absent.png")), "absent.png: file not found"),
+    (lambda t: (families(1)(t), t.update(tiles={"lineup_3": "family-left.png"})), "tiles.lineup_3 is drawn by family 1 of the theme"),
 ])
 def test_a_family_mistake_is_named(tmp_path, change, message):
     with pytest.raises(SystemExit) as e:

@@ -638,6 +638,9 @@ OVERLAYS_OF = ((8, 9), (12, 13), (10, 11), (14, 15))     # face-off overlay pose
 # as is: tiles 0-0x4E (frames, the letter grid) are shared, the rest is the family's bodies, at rest and clapping.
 FAMILY_BACKS = ((0x3CFC7, 308), (0x64680, 376), (0x22C00, 351), (0x690C0, 367))   # Select position -> (tile set, tiles)
 BACK_PEOPLE = 0x4F
+LINEUP_SHEETS = ('lineup_3', 'lineup_1', 'lineup_2', 'lineup_4')   # Select position -> its sheet in "tiles"
+LINEUP_HEIGHTS = ((3, 4, 3, 4, 4), (3, 4, 3, 4, 3), (3, 4, 3, 4, 3), (3, 4, 3, 2, 3))   # rest pose of each person, in
+                                                         # 16-pixel sprites: the line-up shows the top 16 h rows
 SPRITE_ROWS = 0xEA00                                     # sprite row r's 16 colours at 0xEA00 + 32 r
 
 def family_pictures(paths):
@@ -656,6 +659,7 @@ def repack(rom, orig, block, data, what):
     new = K.pack(bytes(data), rom[block:block + 32]); room = K.unpack(orig, block)[1] - block
     assert len(new) <= room, '%s: portraits too detailed (%d bytes, room for %d); simplify them' % (what, len(new), room)
     rom[block:block + len(new)] = new
+    rom[block + len(new):block + room] = orig[block + len(new):block + room]   # no leftovers of an earlier repack
 
 def patch_families(rom, orig, families):
     """families = up to four lists of five portraits, people left to right. The n-th replaces the family Select offers
@@ -690,15 +694,17 @@ def patch_families(rom, orig, families):
             _, _, k, row = FAMILIES[n]; poses = PERSON_POSES[k]
             mine = list(dict.fromkeys(x & 0x1FF for p in poses for x in frame_words(rom, frames[p]) if x))
             others = {x & 0x1FF for i in range(len(frames)) if i not in poses + OVERLAYS_OF[k] for x in frame_words(rom, frames[i]) if x}
-            chars = [c for c in mine if c not in others and tile_at(c, 1, 1) + 32 <= len(data)][:8]
-            assert len(chars) == 8, 'family %d: not enough sprites in scene %05x' % (n + 1, block)
+            assert all(frames[p][1] == 2 for p in poses), 'family %d: unexpected pose width in scene %05x' % (n + 1, block)
+            need = max(frames[p][1] * frames[p][2] for p in poses)       # two sprites a row, shorter poses show the top
+            chars = [c for c in mine if c not in others and tile_at(c, 1, 1) + 32 <= len(data)][:need]
+            assert len(chars) == need, 'family %d: not enough sprites in scene %05x' % (n + 1, block)
             for p in poses:
                 off, w, h = frames[p]
                 struct.pack_into('<%dH' % (w * h), rom, off, *[c | row << 9 for c in chars[:w * h]])
             for p in OVERLAYS_OF[k]:
                 off, w, h = frames[p]; struct.pack_into('<%dH' % (w * h), rom, off, *[0] * (w * h))
             for j, c in enumerate(chars): draw_sprite(data, c, pix[4 - s], j)
-        repack(rom, orig, block, data, 'families, face-off scene %05x' % block)
+            repack(rom, orig, block, data, 'family %d, face-off scene %05x' % (n + 1, block))   # names the family that overflows
 
 # ---------------------------------------------------------------- screen backgrounds (plain 4bpp layers)
 # name: (32x32 tilemap, tile 0, {palette number: where its 16 colours live}). Found by reading emulator states
@@ -1079,10 +1085,13 @@ def preview(theme_dir, out_dir, game=None):
         pal, idx = quantize(picture_rgb(inside(f), 32, 64))
         colour = lambda x, y, pal=pal, idx=idx: tuple(up(v) for v in pal[idx[y][x] - 1]) + (255,) if idx[y][x] else (0, 0, 0, 0)
         jobs.append(('contestant-%d.png' % i, 32, 64, colour))
-    for i, family in enumerate(theme.get('families', []), 1):    # five people as at the face-off; the line-up shows each
-        pal, pix = family_pictures([inside(f) for f in family])  # one's top 48 or 64 rows
-        colour = lambda x, y, pal=pal, pix=pix: tuple(up(v) for v in pal[pix[x // 32][y][x % 32] - 1]) + (255,) if pix[x // 32][y][x % 32] else (0, 0, 0, 0)
-        jobs.append(('family-%d.png' % i, 5 * 32, 64, colour))
+    for i, family in enumerate(theme.get('families', []), 1):    # the line-up shows each person's top rows only
+        pal, pix = family_pictures([inside(f) for f in family])
+        def colour(x, y, pal=pal, pix=pix, rows=None):
+            v = pix[x // 32][y][x % 32] if rows is None or y < 16 * rows[x // 32] else 0
+            return tuple(up(c) for c in pal[v - 1]) + (255,) if v else (0, 0, 0, 0)
+        jobs.append(('family-%d-line-up.png' % i, 5 * 32, 64, lambda x, y, c=colour, r=LINEUP_HEIGHTS[i - 1]: c(x, y, rows=r)))
+        jobs.append(('family-%d-face-off.png' % i, 5 * 32, 64, colour))
     for key, w, h in (('logo', 119, 66), ('sign', 32, 8)):
         if theme.get(key):
             grid = load_grid(inside(theme[key]), key)
@@ -1300,6 +1309,9 @@ class Theme(Strict):
     @classmethod
     def not_with_contestants(cls, v, info):
         assert v is None or not info.data.get('contestants'), 'families already draws the contestants; drop contestants'
+        for n in range(len(v or [])):
+            sheet = LINEUP_SHEETS[n]
+            assert sheet not in info.data.get('tiles', {}), 'tiles.%s is drawn by family %d of the theme; drop one' % (sheet, n + 1)
         return v
 
     @field_validator('sounds', 'music')
@@ -1396,7 +1408,8 @@ def build(theme_dir, rom_path, out_path):
     if theme.get('contestants'):
         patch_contestants(rom, [inside(f) for f in theme['contestants']]); done.append('%d contestant picture(s)' % len(theme['contestants']))
     if theme.get('families'):
-        patch_families(rom, orig, [[inside(f) for f in family] for family in theme['families']])
+        try: patch_families(rom, orig, [[inside(f) for f in family] for family in theme['families']])
+        except AssertionError as e: sys.exit('%s: families: %s' % (theme_dir, e))
         done.append('%d famil%s of the theme' % (len(theme['families']), 'y' if len(theme['families']) == 1 else 'ies'))
     rom = F.fix_checksum(rom)
     logo_stream(rom)                                     # self-check: the independent readers must still parse everything
