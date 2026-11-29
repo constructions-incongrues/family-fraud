@@ -13,9 +13,15 @@ themes/original/
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/bank-curation/
+!.claude/skills/theme-curation/
 CONTEXT.md
 
 __pycache__/
 .DS_Store
 node_modules/
 .coverage
+
+# Sauvegardes d'ares : elles contiennent la mémoire du jeu
+*.bs[0-9u]
+*.bs
+rom/states/

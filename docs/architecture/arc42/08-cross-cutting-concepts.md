@@ -56,6 +56,12 @@ Deux niveaux de règles. Les règles mécaniques (forme, caractères, capitales,
 
 Les banques sont communes et publiées sous CC BY-SA 4.0 ; le code reste sous MIT (ADR-0004 du dépôt). `source` dit d'où viennent les points, `authors` qui a écrit, agent compris.
 
+## Aperçu et crédits des thèmes
+
+`preview` montre ce que le jeu fera des images d'un thème en appelant les fonctions mêmes de `build` (`quantize`, `load_grid`, `patch_screen`, `look`) : un aperçu qui calculerait autrement mentirait. Sans la ROM, il couvre les candidats, le logo et l'enseigne ; avec, les décors, les planches et l'allure des familles, et il refuse alors un dossier suivi par git, parce que ces images viennent du jeu.
+
+La clé facultative `credits` d'un thème dit, fichier par fichier, qui l'a fait, sous quelle licence, d'où il vient et comment (personne, photo, agent, modèle, domaine public, jeu d'origine). `check` vérifie la forme et refuse un crédit orphelin ; la relecture juge les droits (ADR-0006 du dépôt). `theme.json` et les textes d'un thème sont sous CC BY-SA 4.0, chaque fichier sous la licence de son crédit. Les thèmes publiés ailleurs sont listés dans le README à un commit épinglé.
+
 ## Erreurs
 
 Une erreur de thème sort sur une ligne qui nomme le fichier et la clé, avant toute écriture. Une erreur de place sort avec le nom de l'élément et le dépassement.

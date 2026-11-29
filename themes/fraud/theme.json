@@ -35,5 +35,37 @@
   "think_music": true,
   "timer": true,
   "bullseye_round": true
+ },
+ "credits": {
+  "logo.png": {
+   "author": "Claude",
+   "licence": "CC-BY-SA-4.0",
+   "source": "dessiné pour l'édition Family Fraud",
+   "made": "agent"
+  },
+  "family-left.png": {
+   "author": "Claude",
+   "licence": "CC-BY-SA-4.0",
+   "source": "dessiné pour l'édition Family Fraud",
+   "made": "agent"
+  },
+  "family-right.png": {
+   "author": "Claude",
+   "licence": "CC-BY-SA-4.0",
+   "source": "dessiné pour l'édition Family Fraud",
+   "made": "agent"
+  },
+  "frere-jacques-canon.mid": {
+   "author": "inconnu",
+   "licence": "inconnue pour le fichier ; air du domaine public",
+   "source": "trouvé en ligne, source non notée",
+   "made": "domaine public"
+  },
+  "screens/studio.png": {
+   "author": "Claude (retouche)",
+   "licence": "aucune : exception déclarée, tirée du jeu d'origine",
+   "source": "décor du studio de Family Feud (Super Nintendo, 1993), retouché par Claude",
+   "made": "jeu d'origine"
+  }
  }
 }

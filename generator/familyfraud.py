@@ -6,6 +6,7 @@
   familyfraud.py check    THEME_DIR | BANK.json        validate a theme or a question bank without the ROM
   familyfraud.py schema   [bank]                       print the JSON Schema of theme.json, or of a bank
   familyfraud.py look     NAME ORIGINAL.sfc OUT.png    draw a family line-up in the colours drawn from NAME
+  familyfraud.py preview  THEME_DIR OUT_DIR [ORIGINAL.sfc]   what the game will draw from the theme's pictures
 
 THEME_DIR/theme.json (every key optional; a value may be inline data or the name of a JSON file beside it):
   "questions": {"main": [...], "fast_money": [...]}  each {"q": "CITEZ ...", "answers": [["RAT", 40], ["GOELAND/MOUETTE", 10]]}
@@ -23,7 +24,8 @@ THEME_DIR/theme.json (every key optional; a value may be inline data or the name
                (answer board, big letters, families drawn as background), question_frames, title_coin, the three
                fonts, the four family line-ups, the host. Sheets mixing several palettes show approximate colours.
   "sign":  "sign.png"   second word of the studio sign, shrunk to 32x8; anything not background is ink
-  "logo":  "logo.png"   face-on lettering of the spinning title coin, shrunk to 119x66; dark = shadow, light = ink
+  "logo":  "logo.png"   face-on lettering of the spinning title coin, shrunk to 119x66; dark = the coin's blue face (fill an
+               oval behind the letters, or the coin loses its face and stray tiles show), light = ink
                PNG background = its transparent pixels, or failing that the top-left pixel's colour. A .txt character grid
                also works (sign: . # +   logo: . o + #).
   "contestants": ["left.png", "right.png"]   the family answering on the left and the one on the right, beside
@@ -962,6 +964,72 @@ def look(name, game, out):
     data = K.unpack(orig, PACKED['lineup_1'][0][0])[0]
     sheet_png(out, data, len(data) // 32, 4, colours); print('%s: the %s family' % (out, name.upper()))
 
+# ---------------------------------------------------------------- preview of a theme's pictures
+PREVIEW_SCALE = 4                                         # each game pixel drawn as 4x4, no smoothing
+PREVIEW_INKS = {'#': (232, 184, 48), '+': (96, 48, 16)}                          # sign: ink, drop shadow (approximate)
+LOGO_INKS = {'#': (40, 60, 170), 'o': (240, 200, 60), '+': (255, 240, 180)}       # logo: coin face, ink, light (approximate)
+
+def scaled_png(path, w, h, pixel):
+    """pixel(x, y) -> (r, g, b, a) for a w x h picture, written PREVIEW_SCALE times larger"""
+    k = PREVIEW_SCALE
+    write_png(path, w * k, h * k, [pixel(x // k, y // k) for y in range(h * k) for x in range(w * k)])
+
+def outside_git(out_dir):
+    """True unless out_dir lies in a git working tree without being ignored"""
+    import subprocess
+    probe = os.path.dirname(os.path.abspath(out_dir)) if not os.path.isdir(out_dir) else out_dir
+    while not os.path.isdir(probe): probe = os.path.dirname(probe)
+    run = lambda *a: subprocess.run(['git', '-C', probe, *a], capture_output=True).returncode
+    try:
+        if run('rev-parse', '--is-inside-work-tree') != 0: return True
+        return run('check-ignore', '-q', os.path.abspath(out_dir) + os.sep) == 0     # with a slash: a folder rule matches before it exists
+    except OSError: return True
+
+def preview(theme_dir, out_dir, game=None):
+    """Write OUT_DIR/*.png: what the game will draw from the theme's pictures, computed by the same functions as
+    build. Without the ROM: contestants, logo, sign. With it: also the replaced screens and tile sheets, and the
+    first family's look when family_colours is set; pictures taken from the ROM never go to a folder git tracks."""
+    theme = read_theme(theme_dir); inside = lambda f: os.path.join(theme_dir, f); up = lambda v: v << 3 | v >> 2
+    if game and not outside_git(out_dir):
+        sys.exit('%s is tracked by git: a preview made with the ROM holds pictures of the game; pick a folder outside '
+                 'the repository, or one .gitignore covers' % out_dir)
+    jobs = []
+    for i, f in enumerate(theme.get('contestants', []), 1):
+        pal, idx = quantize(picture_rgb(inside(f), 32, 64))
+        colour = lambda x, y, pal=pal, idx=idx: tuple(up(v) for v in pal[idx[y][x] - 1]) + (255,) if idx[y][x] else (0, 0, 0, 0)
+        jobs.append(('contestant-%d.png' % i, 32, 64, colour))
+    for key, w, h in (('logo', 119, 66), ('sign', 32, 8)):
+        if theme.get(key):
+            grid = load_grid(inside(theme[key]), key)
+            inks = LOGO_INKS if key == 'logo' else PREVIEW_INKS
+            jobs.append((key + '.png', w, h, lambda x, y, g=grid, inks=inks: inks[g[y][x]] + (255,) if g[y][x] in inks else (0, 0, 0, 0)))
+    if game:
+        orig = load(game); rom = bytearray(orig)
+        if theme.get('palettes'): patch_palettes(rom, theme['palettes'])
+        for name, f in theme['screens'].items():
+            patch_screen(rom, orig, name, inside(f))
+            jobs.append(('screen-%s.png' % name, None, None, lambda path, name=name: extract_screen(rom, name, path)))
+        for name, f in theme['tiles'].items():
+            if name in TILESETS:
+                off, n, bpp, (row, first) = TILESETS[name]; patch_tileset(rom, orig, name, inside(f))
+                jobs.append(('tiles-%s.png' % name, None, None, lambda path, off=off, n=n, bpp=bpp, row=row, first=first:
+                             sheet_png(path, rom[off:off + n * 8 * bpp], n, bpp, colours_at(rom, row + 2 * first, 1 << bpp))))
+            else:
+                import ffpack as K
+                blocks, shown, row = PACKED[name]; patch_packed(rom, orig, name, inside(f))
+                jobs.append(('tiles-%s.png' % name, None, None, lambda path, blocks=blocks, shown=shown, row=row: (lambda data:
+                             sheet_png(path, data, shown or len(data) // 32, 4, colours_at(rom, row)))(K.unpack(rom, blocks[0])[0])))
+        if theme.get('settings', {}).get('family_colours') == 'name':
+            name = (theme.get('family_names') or ['FAMILLE'])[0]
+            jobs.append(('family-%s.png' % name, None, None, lambda path, name=name: look(name, game, path)))
+    if not jobs: print('%s: nothing to preview (no contestants, logo or sign%s)' % (theme_dir, '' if game else '; give the ROM for screens and tiles')); return
+    os.makedirs(out_dir, exist_ok=True)
+    for name, w, h, draw in jobs:
+        path = os.path.join(out_dir, name)
+        if w: scaled_png(path, w, h, draw)
+        else: draw(path)
+        print(path)
+
 def patch_family_colours(rom, orig, row4=True):
     assert orig[COLOUR_HOOK:COLOUR_HOOK + 5] == bytes.fromhex('a9008d0043'), 'colour transfer not where expected at %#x' % COLOUR_HOOK
     code = family_colour_code(row4)
@@ -1095,6 +1163,18 @@ TextsData = dict[str, str]
 PalettesData = dict[str, list[list[str] | None]]   # None: a row the screen does not use
 InstrumentsData = list[Annotated[list[int], Field(min_length=8, max_length=8)]]
 
+class Credit(Strict):
+    author: str = Field(min_length=1, description='who made the file')
+    licence: str = Field(min_length=1, description='an SPDX identifier, such as CC-BY-SA-4.0, or a short text')
+    source: str = Field('', description='where it comes from: an address, a description; the model, if a model made it')
+    made: Literal['personne', 'photo', 'agent', 'modèle', 'domaine public', "jeu d'origine"] = Field(
+        description="how it was made; \"jeu d'origine\" declares material taken from the original game")
+
+    @model_validator(mode='after')
+    def model_named(self):
+        assert self.made != 'modèle' or self.source.strip(), 'name the model in source'
+        return self
+
 class Theme(Strict):
     model_config = ConfigDict(extra='forbid', title='Family Fraud theme', populate_by_name=True)
     schema_: str | None = Field(None, alias='$schema')
@@ -1114,6 +1194,7 @@ class Theme(Strict):
     sounds: dict[str, FileName] | None = Field(None, description='sample number -> mono WAV')
     instruments: FileName | InstrumentsData | None = None
     music: dict[str, str] | None = Field(None, description='song number -> MIDI file, or a melody such as "C4 D4 E4:2 R"')
+    credits: dict[str, Credit] | None = Field(None, description='optional: file -> who made it, how, under which licence')
 
     @field_validator('screens')
     @classmethod
@@ -1132,6 +1213,8 @@ class Theme(Strict):
     def numbered(cls, v):
         assert v is None or all(k.isdigit() for k in v), 'keys are numbers written as text, such as "13"'
         return v
+
+FAMILY_LETTERS = NAMES_END - NAMES - 8                    # 49: the eight computer family names share this room, less their 8 ends
 
 def read_theme(theme_dir):
     """theme.json and every JSON file it names, validated; every other file it names must exist.
@@ -1158,6 +1241,20 @@ def read_theme(theme_dir):
     named = [theme.get('sign'), theme.get('logo')] + theme.get('contestants', []) + list(theme['screens'].values()) + list(theme['tiles'].values())
     named += list(theme.get('sounds', {}).values()) + [v for v in theme.get('music', {}).values() if v.lower().endswith(('.mid', '.midi'))]
     problems += ['%s: file not found' % os.path.join(theme_dir, f) for f in named if f and not os.path.exists(os.path.join(theme_dir, f))]
+    problems += ['credits: %s: no file of the theme has this name' % f for f in theme.get('credits', {}) if f not in named]
+    letters = sum(map(len, theme.get('family_names', [])))
+    if letters > FAMILY_LETTERS: problems.append('family_names: %d letters in all, %d more than the %d the game holds' % (letters, letters - FAMILY_LETTERS, FAMILY_LETTERS))
+    for f in [v for v in theme.get('music', {}).values() if v.lower().endswith(('.mid', '.midi'))]:
+        path = os.path.join(theme_dir, f)
+        if os.path.exists(path):
+            try: midi_voices(path)
+            except Exception: problems.append('%s: not a MIDI file the generator can read' % path)
+    if theme.get('sounds'):
+        import ffsound as S
+        paths = [os.path.join(theme_dir, f) for f in theme['sounds'].values()]
+        if all(os.path.exists(p) for p in paths):
+            size = sum((len(S.read_wav(p)) + 15) // 16 * 9 for p in paths); room = S.AREA_END - S.BASE
+            if size > room: problems.append('sounds: %d bytes once encoded, more than the %d the game holds for all its sounds' % (size, room))
     if problems: sys.exit('\n'.join(problems))
     return theme
 
@@ -1275,5 +1372,6 @@ if __name__ == '__main__':
     elif cmd == 'build': build(*sys.argv[2:5])
     elif cmd == 'check': check(sys.argv[2])
     elif cmd == 'look': look(*sys.argv[2:5])
+    elif cmd == 'preview': preview(*sys.argv[2:5])
     elif cmd == 'schema': print(json.dumps((Bank if sys.argv[2:] == ['bank'] else Theme).model_json_schema(by_alias=True), indent=1, ensure_ascii=False))
     else: sys.exit(__doc__)

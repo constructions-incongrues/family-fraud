@@ -1,4 +1,5 @@
 """Read an ares save state taken on the question screen (debug aid). Usage: ffstate.py ROM STATE
+Edit one to jump to a moment of play: ffstate.py edit STATE OUT score1=310 time=99 control=2
 Prints which packed scene block is loaded and, for each contestant sprite group, which pose of the scene it is."""
 import struct, sys
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
@@ -62,7 +63,43 @@ def describe(rom, st):
         b = struct.pack('<15H', *pal[row*16 + 1: row*16 + 16]); i = rom.find(b)
         if any(pal[row*16 + 1: row*16 + 16]): print('   %s palette %d <- rom %s' % ('BG ' if row < 8 else 'OBJ', row % 8, '%05x' % (i - 2) if i >= 0 else 'not found verbatim'))
 
-if __name__ == '__main__':
+# ---------------------------------------------------------------- editing a state, to jump to a moment of play
+# Addresses found on states of the original game (arc42 section 8): scores and time are binary-coded decimal.
+SCORE1, SCORE2, ANSWER_TIME, CONTROL, FAMILIES = 0xAA4, 0xAA6, 0x43F, 0x8DF, 0x828
+
+def bcd(n, digits):
+    return int(str(n).zfill(digits), 16)
+
+def read(st):
+    """-> the values edit() writes, read back from a state"""
+    word = lambda a: st[WRAM + a] | st[WRAM + a + 1] << 8
+    return dict(score1=int('%x' % word(SCORE1)), score2=int('%x' % word(SCORE2)), time=int('%x' % st[WRAM + ANSWER_TIME]),
+                control=1 if st[WRAM + CONTROL] == 0 else 2, families=st[WRAM + FAMILIES])
+
+def edit(st, score1=None, score2=None, time=None, control=None):
+    """-> a copy of the state with the given values: scores 0-9999, seconds left to answer 1-99, family 1 or 2 in control"""
+    st = bytearray(st)
+    for a, v in ((SCORE1, score1), (SCORE2, score2)):
+        if v is not None:
+            assert 0 <= v <= 9999, 'a score is 0 to 9999'
+            st[WRAM + a:WRAM + a + 2] = bcd(v, 4).to_bytes(2, 'little')
+    if time is not None:
+        assert 1 <= time <= 99, 'answer time is 1 to 99 seconds'
+        st[WRAM + ANSWER_TIME] = bcd(time, 2)
+    if control is not None:
+        assert control in (1, 2), 'the family in control is 1 or 2'
+        st[WRAM + CONTROL] = 0 if control == 1 else 2
+    return bytes(st)
+
+def edit_file(src, dst, **values):
+    st = edit(open(src, 'rb').read(), **values)
+    open(dst, 'wb').write(st)
+
+if __name__ == '__main__' and sys.argv[1:2] == ['edit']:
+    # ffstate.py edit STATE OUT [score1=310] [score2=43] [time=99] [control=1]
+    edit_file(sys.argv[2], sys.argv[3], **{k: int(v) for k, v in (a.split('=') for a in sys.argv[4:])})
+    print(read(open(sys.argv[3], 'rb').read()))
+elif __name__ == '__main__':
     rom = open(sys.argv[1], 'rb').read(); st = open(sys.argv[2], 'rb').read(); v = st[VRAM:VRAM + 0x10000]
     describe(rom, st)
     if '--screen' in sys.argv: sys.exit()

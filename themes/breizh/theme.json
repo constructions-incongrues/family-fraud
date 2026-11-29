@@ -1,0 +1,66 @@
+{
+ "$schema": "../../theme.schema.json",
+ "name": "Family Breizh",
+ "language": "fr",
+ "questions": {
+  "banks": [
+   "banks/fr/family-fraud.json"
+  ]
+ },
+ "logo": "logo.txt",
+ "sign": "sign.txt",
+ "contestants": [
+  "bigoudene.png",
+  "chapeau-rond.png"
+ ],
+ "music": {
+  "13": "tri-martolod.mid",
+  "14": "tri-martolod.mid"
+ },
+ "family_names": [
+  "COAT",
+  "LOAEC",
+  "KERJEAN",
+  "RIOU",
+  "PERON",
+  "BIHAN",
+  "QUERE",
+  "GOASDUFF"
+ ],
+ "settings": {
+  "answer_seconds": 45,
+  "family_colours": "name"
+ },
+ "credits": {
+  "logo.txt": {
+   "author": "Claude",
+   "licence": "CC-BY-SA-4.0",
+   "source": "lettrage dessiné pour Family Breizh",
+   "made": "agent"
+  },
+  "sign.txt": {
+   "author": "Claude",
+   "licence": "CC-BY-SA-4.0",
+   "source": "lettrage dessiné pour Family Breizh",
+   "made": "agent"
+  },
+  "bigoudene.png": {
+   "author": "Claude",
+   "licence": "CC-BY-SA-4.0",
+   "source": "bigoudène en pixel art, dessinée pour Family Breizh",
+   "made": "agent"
+  },
+  "chapeau-rond.png": {
+   "author": "Claude",
+   "licence": "CC-BY-SA-4.0",
+   "source": "homme au chapeau rond en pixel art, dessiné pour Family Breizh",
+   "made": "agent"
+  },
+  "tri-martolod.mid": {
+   "author": "Marc Lemonnier (Rêve éveillé)",
+   "licence": "non précisée par l'auteur",
+   "source": "https://www.reveeveille.net/musiquesapartager/detail_morceau.aspx?idmorceau=283 ; Tri Martolod, air traditionnel breton du domaine public, arrangement à 2 voix en la mineur",
+   "made": "personne"
+  }
+ }
+}
