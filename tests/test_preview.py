@@ -34,6 +34,26 @@ def test_a_contestant_is_shown_as_the_build_will_draw_it(tmp_path):
             assert got == want
 
 
+def test_a_family_is_shown_as_the_build_will_draw_it(tmp_path):
+    (tmp_path / "t").mkdir()
+    names = [picture(tmp_path / "t" / ("p%d.png" % i), 40, 80, colour=(40 * i, 200, 40, 255)) for i in range(5)]
+    d = theme(tmp_path, families=[[os.path.basename(n) for n in names]] * 2)
+    G.preview(d, str(tmp_path / "out"))
+    assert sorted(os.listdir(tmp_path / "out")) == ["family-1-face-off.png", "family-1-line-up.png",
+                                                    "family-2-face-off.png", "family-2-line-up.png"]
+    pal, pix = G.family_pictures(names)
+    up = lambda v: v << 3 | v >> 2
+    for name, rows in (("family-2-face-off.png", [4] * 5), ("family-2-line-up.png", G.LINEUP_HEIGHTS[1])):
+        w, h, px = G.read_png(str(tmp_path / "out" / name))
+        assert (w, h) == (5 * 32 * G.PREVIEW_SCALE, 64 * G.PREVIEW_SCALE)
+        for p in range(5):
+            for y in range(64):
+                for x in range(32):
+                    got = px[(y * G.PREVIEW_SCALE) * w + (p * 32 + x) * G.PREVIEW_SCALE]
+                    v = pix[p][y][x] if y < 16 * rows[p] else 0
+                    assert got == ((0, 0, 0, 0) if not v else tuple(up(c) for c in pal[v - 1]) + (255,))
+
+
 def test_logo_and_sign_from_pictures_and_from_character_grids(tmp_path):
     (tmp_path / "t").mkdir()
     picture(tmp_path / "t" / "logo.png", 200, 100)

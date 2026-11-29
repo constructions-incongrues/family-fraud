@@ -46,6 +46,29 @@ flowchart LR
   place -- non --> arret[arrêt : motifs en trop]
 ```
 
+## Familles
+
+Relevé sur le jeu d'origine le 2026-11-29 : les sauvegardes `select-1..4` (une par famille) et `fam4-q1..3` (face-à-face) ont été lues avec `ffstate.py`.
+
+Le jeu a quatre familles de cinq personnes. Le joueur choisit la sienne avec Select sur l'écran de saisie du nom.
+
+| Position Select | Line-up (sprites compressés) | Table de poses | Personne k des scènes | Rangée de sprites |
+|---|---|---|---|---|
+| 0 | `lineup_3`, `0x3A710` | `0x6BEBA` | 0 | 0 |
+| 1 | `lineup_1`, `0x13B00` | `0x6C0B0` | 2 | 4 |
+| 2 | `lineup_2`, `0x1CFC0` | `0x6C292` | 1 | 0 |
+| 3 | `lineup_4`, `0x5D78B` | `0x6C484` | 3 | 5 |
+
+**Line-up** (saisie du nom, plateau, écran de score) :
+- la table de poses a le format des tables de scène ;
+- la pose 4 + p est la personne p au repos, 2 sprites 16×16 de large sur 3 ou 4 de haut ;
+- les poses 9 + p, 14 + p, 19 + p et 24 + p sont ses gestes : la famille gagnante applaudit sur son écran de score, les têtes restent et seuls les corps changent ;
+- la famille de droite est affichée en miroir ;
+- hauteur des personnes au repos, en sprites, de gauche à droite : (3, 4, 3, 4, 4), (3, 4, 3, 4, 3), (3, 4, 3, 4, 3), (3, 4, 3, 2, 3) pour les positions 0 à 3 (`LINEUP_HEIGHTS`, que l'aperçu utilise sans la ROM).
+- les bras et le bord des vestes sont dessinés dans la couche de décor 1, avec un jeu de tuiles propre à chaque famille et copié tel quel : `0x3CFC7` (308 tuiles), `0x64680` (376), `0x22C00` (351), `0x690C0` (367). Les tuiles `0x00` à `0x4E` (cadres, grille de lettres) sont communes, les suivantes ne sont que corps.
+
+**Face-à-face** : le bloc de scène n porte le membre 4 − n de chaque famille (compté de gauche à droite dans le line-up), et la personne k une famille. Les calques de la personne k sont en rangée 1, l'animateur en rangée 3. Les rangées 2 et 6 ne servent à aucun sprite sur les écrans relevés.
+
 ## Banques de questions et langue
 
 Les questions vivent dans des banques (`banks/<langue>/<nom>.json`, ADR-0001 du dépôt), qu'un thème choisit et que `read_theme` fusionne avant tout le reste : `build` ne voit qu'une liste de questions, comme avant. La langue du thème (`fr` par défaut, ou `en`) décide des accents : en français, les dix capitales accentuées sont dessinées à la place de signes que les questions françaises n'emploient donc pas ; en anglais, la police reste celle d'origine et ces signes restent disponibles. Les réponses se tapent sur une grille de lettres et de chiffres : elles n'ont ni ponctuation, ni minuscules.

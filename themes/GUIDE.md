@@ -12,7 +12,7 @@ uv run --locked generator/familyfraud.py check themes/mon-theme
 uv run --locked generator/familyfraud.py preview themes/mon-theme /tmp/apercu
 ```
 
-L'aperçu montre ce que le jeu fera des images : candidats réduits à 32×64 en 15 couleurs, logo à 119×66, enseigne à 32×8. Donnez-lui la ROM (`… /tmp/apercu "Family Feud (USA).sfc"`) pour voir aussi les décors, les planches et l'allure des familles ; il refuse alors d'écrire dans un dossier suivi par git.
+L'aperçu montre ce que le jeu fera des images : candidats réduits à 32×64 en 15 couleurs, familles du thème (cinq portraits qui partagent 15 couleurs), logo à 119×66, enseigne à 32×8. Donnez-lui la ROM (`… /tmp/apercu "Family Feud (USA).sfc"`) pour voir aussi les décors, les planches et l'allure des familles ; il refuse alors d'écrire dans un dossier suivi par git.
 
 ## Les critères
 
@@ -20,10 +20,10 @@ L'aperçu montre ce que le jeu fera des images : candidats réduits à 32×64 en
 
 ### T1. Lisible à l'échelle du jeu
 
-Une image se juge **dans l'aperçu**, pas à sa taille d'origine. Un candidat garde un visage reconnaissable et une silhouette nette en 32×64 et 15 couleurs ; le logo se lit en 119×66 ; l'enseigne en 32×8.
+Une image se juge **dans l'aperçu**, pas à sa taille d'origine. Un candidat garde un visage reconnaissable et une silhouette nette en 32×64 et 15 couleurs ; dans une famille (`families`), les cinq personnes se distinguent l'une de l'autre avec 15 couleurs pour elles cinq, et le haut du portrait (tête et épaules) suffit à les reconnaître dans la rangée ; un portrait se lit aussi bien retourné, car la famille de droite est montrée en miroir ; le logo se lit en 119×66 ; l'enseigne en 32×8.
 
 - Bien : un personnage aux formes simples, de grands aplats, un fort contraste visage/fond.
-- Mal : une photo de groupe réduite à 32×64 (une tache), un logo à lettres fines qui disparaissent.
+- Mal : une photo de groupe réduite à 32×64 (une tache), cinq photos à fonds différents qui se disputent 15 couleurs, un mot sur un tee-shirt qui se lira à l'envers, un logo à lettres fines qui disparaissent.
 
 Le logo est la face de la pièce qui tourne au titre : ses pixels sombres (`#` dans une grille) peignent **la face bleue de la pièce**. Dessinez un ovale plein derrière les lettres, comme le logo de Fraud ; sans lui, la pièce perd sa face et des morceaux d'image s'affichent dans les coins de l'écran (essai en jeu du 2026-11-29).
 

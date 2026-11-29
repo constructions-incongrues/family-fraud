@@ -459,6 +459,31 @@
    "default": null,
    "title": "Contestants"
   },
+  "families": {
+   "anyOf": [
+    {
+     "items": {
+      "items": {
+       "description": "a file beside theme.json",
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "type": "array"
+     },
+     "maxItems": 4,
+     "minItems": 1,
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "1 to 4 families of five portraits, left to right; the n-th replaces the n-th family Select offers",
+   "title": "Families"
+  },
   "sounds": {
    "anyOf": [
     {

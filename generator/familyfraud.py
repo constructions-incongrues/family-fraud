@@ -31,6 +31,9 @@ THEME_DIR/theme.json (every key optional; a value may be inline data or the name
                also works (sign: . # +   logo: . o + #).
   "contestants": ["left.png", "right.png"]   the family answering on the left and the one on the right, beside
                the question; each shrunk to 32x64 with its own 15 colours; one name = same picture on both sides
+  "families":  [["a.png", "b.png", "c.png", "d.png", "e.png"]]   1 to 4 families of five portraits, left to right;
+               the n-th replaces the n-th family Select offers, on the line-up and at the face-off; poses stay still.
+               Each family shares 15 colours. Not with "contestants".
   "sounds":    {"3": "sounds/03.wav"}   an instrument's recording as a mono WAV; keep the original's pitch and
                32 kHz rate. The 23 recordings share about 46 KB (a few tenths of a second each).
   "instruments": "instruments.json"   the 58 instruments: which recording each uses, plus settings not yet decoded
@@ -568,6 +571,22 @@ def scene_frames(rom, table):
 
 PERSON_POSES, OVERLAY_POSES = ((4, 5), (6, 7), (16, 17), (18, 19)), range(8, 16)   # positions in a scene's pose list
 
+def tile_at(c, tx, ty):
+    """byte offset, in a packed sprite block, of the 8x8 tile (tx, ty) of 16x16 sprite c"""
+    return (c & 0x100) * 0x20 + ((c + tx + 16 * ty) & 0xFF) * 32
+
+def draw_sprite(data, c, pix, j):
+    """draw 16x16 sprite j of a 32-wide grid of colour indices (two sprites a row) into sprite c of a block"""
+    for ty in range(2):
+        for tx in range(2):
+            b = bytearray(32)
+            for y in range(8):
+                for x in range(8):
+                    v = pix[(j // 2) * 16 + ty * 8 + y][(j % 2) * 16 + tx * 8 + x]
+                    for pl in range(4):
+                        if v >> pl & 1: b[(pl // 2) * 16 + y * 2 + (pl & 1)] |= 0x80 >> x
+            if tile_at(c, tx, ty) + 32 <= len(data): data[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = b
+
 def patch_contestants(rom, paths):
     """paths = [left picture, right picture] (or one picture for both). Each scene holds four people, two poses
     each: the first is always the family answering on the left, the other three are looks of the family on the
@@ -585,7 +604,6 @@ def patch_contestants(rom, paths):
     for block, table in SCENES:
         data, end, _ = K.unpack(rom, block); data = bytearray(data)
         frames = scene_frames(rom, table); assert len(frames) == 20, 'unexpected pose list in scene %05x' % block
-        tile_at = lambda c, tx, ty: (c & 0x100) * 0x20 + ((c + tx + 16 * ty) & 0xFF) * 32
         old = []
         for k in (k for person in PERSON_POSES for k in person):
             off, w, h = frames[k]
@@ -606,19 +624,88 @@ def patch_contestants(rom, paths):
                 for ty in (0, 1):
                     if tile_at(c, tx, ty) + 32 <= len(data): data[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = bytes(32)
         for i, chars in enumerate(shared):                # ...then draw the pictures
-            for j, c in enumerate(chars):
-                for ty in range(2):
-                    for tx in range(2):
-                        b = bytearray(32)
-                        for y in range(8):
-                            for x in range(8):
-                                v = pix[i][(j // 2) * 16 + ty * 8 + y][(j % 2) * 16 + tx * 8 + x]
-                                for pl in range(4):
-                                    if v >> pl & 1: b[(pl // 2) * 16 + y * 2 + (pl & 1)] |= 0x80 >> x
-                        data[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = b
+            for j, c in enumerate(chars): draw_sprite(data, c, pix[i], j)
         new = K.pack(bytes(data), rom[block:block+32])
         assert len(new) <= end - block, 'pictures too detailed for scene %05x (%d > %d bytes)' % (block, len(new), end - block)
         rom[block:block+len(new)] = new
+
+# ---------------------------------------------------------------- theme families (ADR-0007, arc42 section 8)
+# Select position -> (line-up block, its pose table, person k in every scene block, sprite colour row). The theme's
+# family keeps one row on every screen; rows 2 and 6 are free there, so families 0 and 2 leave row 0, which they shared.
+FAMILIES = ((0x3A710, 0x6BEBA, 0, 2), (0x13B00, 0x6C0B0, 2, 4), (0x1CFC0, 0x6C292, 1, 6), (0x5D78B, 0x6C484, 3, 5))
+LINEUP_REST, LINEUP_GESTURES = 4, (9, 14, 19, 24)        # line-up person p: at rest pose 4 + p, gestures 9 + p ...
+OVERLAYS_OF = ((8, 9), (12, 13), (10, 11), (14, 15))     # face-off overlay poses of person k
+# Each family also draws arms and jacket edges in background layer 1, from its own tile set, copied to video memory
+# as is: tiles 0-0x4E (frames, the letter grid) are shared, the rest is the family's bodies, at rest and clapping.
+FAMILY_BACKS = ((0x3CFC7, 308), (0x64680, 376), (0x22C00, 351), (0x690C0, 367))   # Select position -> (tile set, tiles)
+BACK_PEOPLE = 0x4F
+LINEUP_SHEETS = ('lineup_3', 'lineup_1', 'lineup_2', 'lineup_4')   # Select position -> its sheet in "tiles"
+LINEUP_HEIGHTS = ((3, 4, 3, 4, 4), (3, 4, 3, 4, 3), (3, 4, 3, 4, 3), (3, 4, 3, 2, 3))   # rest pose of each person, in
+                                                         # 16-pixel sprites: the line-up shows the top 16 h rows
+SPRITE_ROWS = 0xEA00                                     # sprite row r's 16 colours at 0xEA00 + 32 r
+
+def family_pictures(paths):
+    """five portraits -> (15 colours shared by the family, five 32x64 grids of colour indices, 0 = transparent)"""
+    rgb = [picture_rgb(f, 32, 64) for f in paths]
+    pal, idx = quantize([row for rows in rgb for row in rows])
+    return pal, [idx[64 * i:64 * i + 64] for i in range(len(paths))]
+
+def frame_words(rom, frame):
+    off, w, h = frame
+    return list(struct.unpack_from('<%dH' % (w * h), rom, off))
+
+def repack(rom, orig, block, data, what):
+    """pack a block back in place, refusing it when it outgrows the original's space"""
+    import ffpack as K
+    new = K.pack(bytes(data), rom[block:block + 32]); room = K.unpack(orig, block)[1] - block
+    assert len(new) <= room, '%s: portraits too detailed (%d bytes, room for %d); simplify them' % (what, len(new), room)
+    rom[block:block + len(new)] = new
+    rom[block + len(new):block + room] = orig[block + len(new):block + room]   # no leftovers of an earlier repack
+
+def patch_families(rom, orig, families):
+    """families = up to four lists of five portraits, people left to right. The n-th replaces the family Select offers
+    n-th: its line-up and its member in each face-off scene, every pose pointing at the picture at rest (poses stay
+    still, gestures, overlays and the bodies it draws in the background are cleared). Each family shares 15 colours,
+    in its own sprite row."""
+    import ffpack as K
+    drawn = [family_pictures(f) for f in families]
+    for n, (pal, pix) in enumerate(drawn):
+        block, table, _, row = FAMILIES[n]
+        struct.pack_into('<16H', rom, SPRITE_ROWS + 32 * row, 0, *[b << 10 | g << 5 | r for r, g, b in pal])
+        base, count = FAMILY_BACKS[n]; rom[base + 32 * BACK_PEOPLE:base + 32 * count] = bytes(32 * (count - BACK_PEOPLE))
+        frames = scene_frames(rom, table); data = bytearray(K.unpack(rom, block)[0])
+        rest = [frame_words(rom, frames[LINEUP_REST + p]) for p in range(5)]
+        kept = {x & 0x1FF for k in range(LINEUP_REST + 5) for x in frame_words(rom, frames[k]) if x}
+        cleared = {x & 0x1FF for g in LINEUP_GESTURES for p in range(5) for x in frame_words(rom, frames[g + p]) if x} - kept
+        for c in cleared:
+            for tx in (0, 1):
+                for ty in (0, 1):
+                    if tile_at(c, tx, ty) + 32 <= len(data): data[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = bytes(32)
+        for p, words in enumerate(rest):
+            words = [x & ~0x0E00 | row << 9 if x else 0 for x in words]
+            for k in [LINEUP_REST] + list(LINEUP_GESTURES):
+                off, w, h = frames[k + p]
+                struct.pack_into('<%dH' % (w * h), rom, off, *(words + [0] * (w * h))[:w * h])
+            for j, x in enumerate(words):
+                if x: draw_sprite(data, x & 0x1FF, pix[p], j)
+        repack(rom, orig, block, data, 'family %d' % (n + 1))
+    for s, (block, table) in enumerate(SCENES):        # scene s holds member 4 - s of every family
+        frames = scene_frames(rom, table); data = bytearray(K.unpack(rom, block)[0])
+        for n, (pal, pix) in enumerate(drawn):
+            _, _, k, row = FAMILIES[n]; poses = PERSON_POSES[k]
+            mine = list(dict.fromkeys(x & 0x1FF for p in poses for x in frame_words(rom, frames[p]) if x))
+            others = {x & 0x1FF for i in range(len(frames)) if i not in poses + OVERLAYS_OF[k] for x in frame_words(rom, frames[i]) if x}
+            assert all(frames[p][1] == 2 for p in poses), 'family %d: unexpected pose width in scene %05x' % (n + 1, block)
+            need = max(frames[p][1] * frames[p][2] for p in poses)       # two sprites a row, shorter poses show the top
+            chars = [c for c in mine if c not in others and tile_at(c, 1, 1) + 32 <= len(data)][:need]
+            assert len(chars) == need, 'family %d: not enough sprites in scene %05x' % (n + 1, block)
+            for p in poses:
+                off, w, h = frames[p]
+                struct.pack_into('<%dH' % (w * h), rom, off, *[c | row << 9 for c in chars[:w * h]])
+            for p in OVERLAYS_OF[k]:
+                off, w, h = frames[p]; struct.pack_into('<%dH' % (w * h), rom, off, *[0] * (w * h))
+            for j, c in enumerate(chars): draw_sprite(data, c, pix[4 - s], j)
+            repack(rom, orig, block, data, 'family %d, face-off scene %05x' % (n + 1, block))   # names the family that overflows
 
 # ---------------------------------------------------------------- screen backgrounds (plain 4bpp layers)
 # name: (32x32 tilemap, tile 0, {palette number: where its 16 colours live}). Found by reading emulator states
@@ -1004,7 +1091,7 @@ def outside_git(out_dir):
 
 def preview(theme_dir, out_dir, game=None):
     """Write OUT_DIR/*.png: what the game will draw from the theme's pictures, computed by the same functions as
-    build. Without the ROM: contestants, logo, sign. With it: also the replaced screens and tile sheets, and the
+    build. Without the ROM: contestants, the theme's families, logo, sign. With it: also the replaced screens and tile sheets, and the
     first family's look when family_colours is set; pictures taken from the ROM never go to a folder git tracks."""
     theme = read_theme(theme_dir); inside = lambda f: os.path.join(theme_dir, f); up = lambda v: v << 3 | v >> 2
     if game and not outside_git(out_dir):
@@ -1015,6 +1102,13 @@ def preview(theme_dir, out_dir, game=None):
         pal, idx = quantize(picture_rgb(inside(f), 32, 64))
         colour = lambda x, y, pal=pal, idx=idx: tuple(up(v) for v in pal[idx[y][x] - 1]) + (255,) if idx[y][x] else (0, 0, 0, 0)
         jobs.append(('contestant-%d.png' % i, 32, 64, colour))
+    for i, family in enumerate(theme.get('families', []), 1):    # the line-up shows each person's top rows only
+        pal, pix = family_pictures([inside(f) for f in family])
+        def colour(x, y, pal=pal, pix=pix, rows=None):
+            v = pix[x // 32][y][x % 32] if rows is None or y < 16 * rows[x // 32] else 0
+            return tuple(up(c) for c in pal[v - 1]) + (255,) if v else (0, 0, 0, 0)
+        jobs.append(('family-%d-line-up.png' % i, 5 * 32, 64, lambda x, y, c=colour, r=LINEUP_HEIGHTS[i - 1]: c(x, y, rows=r)))
+        jobs.append(('family-%d-face-off.png' % i, 5 * 32, 64, colour))
     for key, w, h in (('logo', 119, 66), ('sign', 32, 8)):
         if theme.get(key):
             grid = load_grid(inside(theme[key]), key)
@@ -1039,7 +1133,7 @@ def preview(theme_dir, out_dir, game=None):
         if theme.get('settings', {}).get('family_colours') == 'name':
             name = (theme.get('family_names') or ['FAMILLE'])[0]
             jobs.append(('family-%s.png' % name, None, None, lambda path, name=name: look(name, game, path)))
-    if not jobs: print('%s: nothing to preview (no contestants, logo or sign%s)' % (theme_dir, '' if game else '; give the ROM for screens and tiles')); return
+    if not jobs: print('%s: nothing to preview (no contestants, families, logo or sign%s)' % (theme_dir, '' if game else '; give the ROM for screens and tiles')); return
     os.makedirs(out_dir, exist_ok=True)
     for name, w, h, draw in jobs:
         path = os.path.join(out_dir, name)
@@ -1208,6 +1302,9 @@ class Theme(Strict):
     sign: FileName | None = None
     logo: FileName | None = None
     contestants: list[FileName] | None = Field(None, min_length=1, max_length=2)
+    families: list[Annotated[list[FileName], Field(min_length=5, max_length=5)]] | None = Field(
+        None, min_length=1, max_length=4, description='1 to 4 families of five portraits, left to right; the n-th replaces '
+        'the n-th family Select offers')
     sounds: dict[str, FileName] | None = Field(None, description='sample number -> mono WAV')
     instruments: FileName | InstrumentsData | None = None
     music: dict[str, str] | None = Field(None, description='song number -> MIDI file, or a melody such as "C4 D4 E4:2 R"')
@@ -1223,6 +1320,15 @@ class Theme(Strict):
     @classmethod
     def known_tiles(cls, v):
         bad = set(v) - set(TILESETS) - set(PACKED); assert not bad, 'unknown tile sheet(s): %s' % ', '.join(sorted(bad))
+        return v
+
+    @field_validator('families')
+    @classmethod
+    def not_with_contestants(cls, v, info):
+        assert v is None or not info.data.get('contestants'), 'families already draws the contestants; drop contestants'
+        for n in range(len(v or [])):
+            sheet = LINEUP_SHEETS[n]
+            assert sheet not in info.data.get('tiles', {}), 'tiles.%s is drawn by family %d of the theme; drop one' % (sheet, n + 1)
         return v
 
     @field_validator('sounds', 'music')
@@ -1255,7 +1361,7 @@ def read_theme(theme_dir):
         q = q if isinstance(q, dict) else {'main': q}
         problems += ['questions: no accented letters in English: %s' % x['q'] for s in ('main', 'fast_money') for x in q.get(s) or []
                      if any(c in UNACCENT for c in x['q'].upper())]
-    named = [theme.get('sign'), theme.get('logo')] + theme.get('contestants', []) + list(theme['screens'].values()) + list(theme['tiles'].values())
+    named = [theme.get('sign'), theme.get('logo')] + theme.get('contestants', []) + [f for family in theme.get('families', []) for f in family] + list(theme['screens'].values()) + list(theme['tiles'].values())
     named += list(theme.get('sounds', {}).values()) + [v for v in theme.get('music', {}).values() if v.lower().endswith(('.mid', '.midi'))]
     problems += ['%s: file not found' % os.path.join(theme_dir, f) for f in named if f and not os.path.exists(os.path.join(theme_dir, f))]
     problems += ['credits: %s: no file of the theme has this name' % f for f in theme.get('credits', {}) if f not in named]
@@ -1301,7 +1407,9 @@ def build(theme_dir, rom_path, out_path):
         patch_questions(rom, orig, q['main'], 'A', language); patch_questions(rom, orig, second, 'B', language)
         done.append('%d + %d questions' % (len(q['main']), len(second)))
     if theme.get('settings'): patch_settings(rom, orig, theme['settings']); done.append('settings')
-    if theme.get('settings', {}).get('family_colours') == 'name': patch_family_colours(rom, orig, row4=not theme.get('contestants')); done.append('family colours from names')
+    if theme.get('settings', {}).get('family_colours') == 'name':     # a theme family at Select position 1 draws in row 4
+        patch_family_colours(rom, orig, row4=not theme.get('contestants') and len(theme.get('families', [])) < 2)
+        done.append('family colours from names')
     if theme.get('texts'): patch_texts(rom, orig, data('texts')); done.append('%d texts' % len(data('texts')))
     if theme.get('family_names'): patch_names(rom, theme['family_names']); done.append('family names')
     if theme.get('palettes'): patch_palettes(rom, data('palettes')); done.append('palettes')
@@ -1316,6 +1424,10 @@ def build(theme_dir, rom_path, out_path):
     if theme.get('sounds'): done.append('%d sounds re-encoded' % patch_sounds(rom, orig, theme['sounds'], theme_dir))
     if theme.get('contestants'):
         patch_contestants(rom, [inside(f) for f in theme['contestants']]); done.append('%d contestant picture(s)' % len(theme['contestants']))
+    if theme.get('families'):
+        try: patch_families(rom, orig, [[inside(f) for f in family] for family in theme['families']])
+        except AssertionError as e: sys.exit('%s: families: %s' % (theme_dir, e))
+        done.append('%d famil%s of the theme' % (len(theme['families']), 'y' if len(theme['families']) == 1 else 'ies'))
     rom = F.fix_checksum(rom)
     logo_stream(rom)                                     # self-check: the independent readers must still parse everything
     for s, _ in M.songs(rom): M.parse_song(rom, s)

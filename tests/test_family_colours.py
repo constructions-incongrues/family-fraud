@@ -83,6 +83,32 @@ def test_the_setting_is_off_by_default_and_checked(tmp_path):
         G.read_theme(str(d))
 
 
+@pytest.mark.parametrize("n, row4", [(1, True), (2, False)])
+def test_a_theme_family_at_select_position_1_keeps_its_row_4_out_of_the_name_colours(tmp_path, monkeypatch, n, row4):
+    from test_generator import fake_game
+    import json
+    game = fake_game(str(tmp_path / "game.sfc")); calls = {}
+    monkeypatch.setattr(G, "patch_families", lambda rom, orig, families: calls.update(families=families))
+    monkeypatch.setattr(G, "patch_family_colours", lambda rom, orig, row4=True: calls.update(row4=row4))
+    d = tmp_path / "t"; d.mkdir(); G.write_png(str(d / "p.png"), 1, 1, [(255, 0, 0, 255)])
+    (d / "theme.json").write_text(json.dumps({"name": "x", "settings": {"family_colours": "name"}, "families": [["p.png"] * 5] * n}))
+    G.build(str(d), game, str(tmp_path / "out.sfc"))
+    assert calls["row4"] is row4 and len(calls["families"]) == n and calls["families"][0][0] == str(d / "p.png")
+
+
+def test_portraits_that_do_not_fit_stop_the_build_on_one_line(tmp_path, monkeypatch):
+    from test_generator import fake_game
+    import json
+    game = fake_game(str(tmp_path / "game.sfc"))
+    def too_big(rom, orig, families): raise AssertionError("family 2: portraits too detailed (9 bytes, room for 8); simplify them")
+    monkeypatch.setattr(G, "patch_families", too_big)
+    d = tmp_path / "t"; d.mkdir(); G.write_png(str(d / "p.png"), 1, 1, [(255, 0, 0, 255)])
+    (d / "theme.json").write_text(json.dumps({"name": "x", "families": [["p.png"] * 5] * 2}))
+    with pytest.raises(SystemExit, match="families: family 2: portraits too detailed"):
+        G.build(str(d), game, str(tmp_path / "out.sfc"))
+    assert not (tmp_path / "out.sfc").exists()
+
+
 def test_look_draws_the_line_up_in_the_name_colours(tmp_path, capsys):
     from test_generator import fake_game
     game = fake_game(str(tmp_path / "game.sfc"))
