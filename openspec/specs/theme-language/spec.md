@@ -1,7 +1,7 @@
 # theme-language Specification
 
 ## Purpose
-TBD - created by archiving change banques-de-questions. Update Purpose after archive.
+Laisser un thème déclarer sa langue (français ou anglais), qui décide des lettres accentuées dessinées dans la police du jeu et des banques de questions qu'il peut choisir.
 
 ## Requirements
 
