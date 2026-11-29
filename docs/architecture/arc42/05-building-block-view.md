@@ -4,7 +4,7 @@ L'architecture est monolithique (ADR-0003) : un programme et un module par forma
 
 ```mermaid
 flowchart TB
-  cli["familyfraud.py<br/>commandes build, extract, selftest, check, schema<br/>modèle du thème, un patch_* par élément"]
+  cli["familyfraud.py<br/>commandes build, extract, selftest, check, schema, look<br/>modèle du thème, un patch_* par élément"]
   codec["ffcodec.py<br/>banque de questions"]
   pack["ffpack.py<br/>images compactées"]
   music["ffmusic.py<br/>partitions"]
@@ -23,5 +23,7 @@ flowchart TB
 | `ffmusic.py` | Lit la table des chansons et leurs motifs. | `songs`, `parse_song`, `parse_pattern`. |
 | `ffsound.py` | Codec BRR, WAV, réimplantation des échantillons. | `decode`, `encode`, `read_wav`, `write_wav`, `rebuild`. |
 | `ffstate.py` | Outil d'étude : lit la mémoire vidéo, les sprites et les couleurs d'une sauvegarde d'ares. Ne sert pas à fabriquer. | Fonctions et ligne de commande. |
+
+| Code ajouté au jeu | Deux courts programmes 65816 écrits en mnémoniques dans `familyfraud.py` et assemblés par son mini-assembleur (`assemble`, ADR-0003) : les options au démarrage, les couleurs des familles à chaque image. Chacun a son double en Python (`option_code`, `family_colours`) que les tests comparent. | `assemble(lignes, adresse)`, `patch_settings`, `patch_family_colours`. |
 
 Les modules de format n'importent pas `familyfraud.py`, sauf `ffstate.py`.

@@ -90,6 +90,20 @@ uv run --locked generator/familyfraud.py check banks/fr/ma-banque.json
 
 Pour proposer une banque : ajoutez le fichier dans `banks/<langue>/` et ouvrez une pull request. Le pipeline vérifie chaque banque du dépôt ; une banque fautive bloque la fusion, avec un message qui nomme le fichier et la question.
 
+## Les couleurs des familles
+
+Avec le réglage `"settings": {"family_colours": "name"}`, chaque famille prend des couleurs tirées de son nom, à chaque partie : la peau d'un côté, les cheveux et les vestes de l'autre. Le tirage est libre (une peau verte est permise) ; un même nom donne toujours la même allure, d'une partie à l'autre. Le jeu calcule ces couleurs lui-même, à partir du nom tapé ; sans le réglage, rien ne change.
+
+Pour voir l'allure d'un nom avant de jouer :
+
+```bash
+uv run --locked generator/familyfraud.py look DUPONT "Family Feud (USA).sfc" dupont.png
+```
+
+L'image montre les planches de la première famille dans les couleurs que le jeu donnera à « DUPONT ».
+
+Au face-à-face, les deux candidats partagent la même rangée de couleurs : ils portent les couleurs de la dernière famille qui a eu la main.
+
 ## Vérifier l'outil
 
 ```bash

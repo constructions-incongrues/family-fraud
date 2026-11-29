@@ -4,6 +4,19 @@
 
 Chaque élément vit à une adresse fixe de la ROM (LoROM : décalage = banque × 0x8000 + adresse − 0x8000). Les constantes portent leur adresse en nom et en commentaire, en tête de leur section ou de leur module.
 
+## Mémoire du jeu
+
+Relevé sur des sauvegardes d'ares (`ffstate.py`, mémoire vive à l'octet `0x28C` de la sauvegarde), en comparant des moments connus d'une partie :
+
+| Adresse | Contenu |
+|---|---|
+| `$0234`-`$0433` | Copie des 256 couleurs, envoyée à la console à chaque image par la routine `$00:93D7` |
+| `$0334` | Rangée de sprites 0 : les familles (peau 1-4, cheveux et vestes 6-9) et les candidats du face-à-face |
+| `$0701`, `$06F5` | Noms de la famille 1 et de la famille 2, ASCII, 12 octets terminés par 0 |
+| `$08DF` | Famille concernée : 0 pour la famille 1, non nul pour la famille 2 ; garde sa valeur entre deux tours |
+
+Méthode : prendre une sauvegarde à chaque moment où une seule famille est concernée (écran des noms, réponse, total), puis chercher les octets égaux pour une famille et différents pour l'autre.
+
 ## La place de l'original
 
 Un élément remplacé retourne dans la zone qu'occupait l'original. Chaque `patch_*` vérifie qu'il tient et, sinon, s'arrête en disant de combien il dépasse. Les zones vides que le jeu laisse (octets `FF`) servent de réserve là où c'est sûr.
