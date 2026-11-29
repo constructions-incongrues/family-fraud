@@ -1,9 +1,9 @@
 ## 1. Aperçu
 
-- [ ] 1.1 Tests d'abord : aperçu des candidats identique pixel à pixel à ce que `patch_contestants` écrit (sur le jeu synthétique des tests) ; logo et enseigne, PNG et grille ; thème sans image
-- [ ] 1.2 Écrire `preview THEME_DIR OUT_DIR` sans la ROM : candidats, logo, enseigne, agrandis ×4 sans lissage
-- [ ] 1.3 Ajouter la ROM facultative : décors remplacés, planches, allure des familles si `family_colours` ; refus d'un `OUT_DIR` suivi par git
-- [ ] 1.4 Essayer sur `themes/fraud` avec et sans la ROM, comparer aux écrans vus en jeu
+- [x] 1.1 Tests d'abord : aperçu des candidats identique pixel à pixel à ce que `patch_contestants` écrit (sur le jeu synthétique des tests) ; logo et enseigne, PNG et grille ; thème sans image
+- [x] 1.2 Écrire `preview THEME_DIR OUT_DIR` sans la ROM : candidats, logo, enseigne, agrandis ×4 sans lissage
+- [x] 1.3 Ajouter la ROM facultative : décors remplacés, planches, allure des familles si `family_colours` ; refus d'un `OUT_DIR` suivi par git
+- [x] 1.4 Essayer sur `themes/fraud` avec et sans la ROM, comparer aux écrans vus en jeu
 
 ## 2. Crédits et budgets
 
