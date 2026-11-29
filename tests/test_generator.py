@@ -584,6 +584,113 @@ def test_patch_contestants_refuses_a_scene_without_enough_sprites(tmp_path):
         G.patch_contestants(rom, [str(tmp_path / "l.png")])
 
 
+# ---------------------------------------------------------------- theme families
+SPRITES = [(i % 8) * 2 + (i // 8 % 8) * 32 + (i // 64) * 0x100 for i in range(1, 128)]   # 16x16 sprites that never overlap; 0 = none
+
+
+def pose_table(rom, table, frames):
+    """write a pose table: (pointer, flags) pairs, then each frame's words"""
+    at = table + 4 * len(frames)
+    for k, (w, h, words) in enumerate(frames):
+        struct.pack_into("<HH", rom, table + 4 * k, at - 0x60000, 0xD000 | (w - 1) | (h - 1) << 5)
+        struct.pack_into("<%dH" % len(words), rom, at, *words); at += 2 * len(words)
+
+
+def families_rom(noise=True):
+    """the scenes of scene_rom, and four line-ups: five people at rest (2x3 sprites) and four gestures each,
+    the gestures keeping the head and drawing the body elsewhere"""
+    rom = scene_rom(); sprites = iter(SPRITES)
+    data = (bytes((i * 131 + i // 7) & 255 for i in range(128 * 32)) if noise else bytes(128 * 32)) + bytes(384 * 32)
+    for block, table, _, _ in G.FAMILIES:
+        sprites = iter(SPRITES)
+        packed = K.pack(data, header(2, TILES, [0])); rom[block:block + len(packed)] = packed
+        rest = [[next(sprites) for _ in range(6)] for _ in range(5)]
+        gestures = [[r[:2] + [next(sprites) for _ in range(4)] for r in rest] for _ in range(4)]
+        pose_table(rom, table, [(1, 1, [SPRITES[-1]])] * 4 + [(2, 3, r) for r in rest] + [(2, 3, g) for gs in gestures for g in gs])
+    return rom
+
+
+def portraits(tmp_path, colours):
+    paths = []
+    for i, c in enumerate(colours):
+        paths.append(str(tmp_path / ("p%d.png" % i))); G.write_png(paths[-1], 2, 4, [c] * 8)
+    return paths
+
+
+def frame_words(rom, frame):
+    off, w, h = frame
+    return list(struct.unpack_from("<%dH" % (w * h), rom, off))
+
+
+def tile(data, c, tx=0, ty=0):
+    a = G.tile_at(c, tx, ty); return data[a:a + 32]
+
+
+FIVE = [(255, 0, 0, 255), (0, 255, 0, 255), (0, 0, 255, 255), (255, 255, 0, 255), (0, 255, 255, 255)]
+
+
+def test_a_family_takes_its_own_colour_row(tmp_path):
+    rom = families_rom(); orig = bytes(rom)
+    G.patch_families(rom, orig, [portraits(tmp_path, FIVE)] * 2)
+    first = struct.unpack_from("<16H", rom, 0xEA00 + 32 * 2); second = struct.unpack_from("<16H", rom, 0xEA00 + 32 * 4)
+    assert {31, 31 << 5, 31 << 10} <= set(first) and first == second               # positions 0 and 1: rows 2 and 4
+    assert rom[0xEA00 + 32 * 6:0xEA00 + 32 * 8] == orig[0xEA00 + 32 * 6:0xEA00 + 32 * 8]   # untouched without families 3 and 4
+
+
+def test_every_gesture_of_a_line_up_person_shows_the_person_at_rest(tmp_path):
+    rom = families_rom(); orig = bytes(rom)
+    G.patch_families(rom, orig, [portraits(tmp_path, FIVE)])
+    block, table, _, row = G.FAMILIES[0]
+    frames = G.scene_frames(rom, table); data = K.unpack(rom, block)[0]
+    for p in range(5):
+        rest = frame_words(rom, frames[G.LINEUP_REST + p])
+        assert {w >> 9 & 7 for w in rest} == {row}
+        assert all(frame_words(rom, frames[g + p]) == rest for g in G.LINEUP_GESTURES)
+        assert any(tile(data, rest[0] & 0x1FF)) and tile(data, rest[0] & 0x1FF) != tile(data, frame_words(rom, frames[G.LINEUP_REST + (p + 1) % 5])[0] & 0x1FF)
+    body = frame_words(orig, G.scene_frames(orig, table)[G.LINEUP_GESTURES[0]])[2]
+    assert not any(tile(data, body)) and frame_words(rom, frames[0]) == frame_words(orig, frames[0])   # gestures blanked, rest kept
+    other = G.FAMILIES[1][0]
+    assert K.unpack(rom, other)[0] == K.unpack(orig, other)[0]                                         # family 2 untouched
+
+
+def test_the_bodies_drawn_in_the_background_behind_a_theme_family_are_cleared(tmp_path):
+    rom = families_rom()
+    for base, count in G.FAMILY_BACKS: rom[base:base + count * 32] = b"\x5a" * (count * 32)
+    orig = bytes(rom)
+    G.patch_families(rom, orig, [portraits(tmp_path, FIVE)])
+    base, count = G.FAMILY_BACKS[0]; people = base + G.BACK_PEOPLE * 32
+    assert rom[base:people] == orig[base:people]                              # frames and the letter grid kept
+    assert rom[people:base + count * 32] == bytes(base + count * 32 - people) # arms and jackets cleared
+    other, n = G.FAMILY_BACKS[1]
+    assert rom[other:other + n * 32] == orig[other:other + n * 32]
+
+
+def test_each_scene_shows_one_member_of_each_theme_family(tmp_path):
+    rom = families_rom(); orig = bytes(rom)
+    G.patch_families(rom, orig, [portraits(tmp_path, FIVE)])
+    _, _, k, row = G.FAMILIES[0]
+    pal = struct.unpack_from("<16H", rom, 0xEA00 + 32 * row)
+    for n, (block, table) in enumerate(G.SCENES):
+        frames = G.scene_frames(rom, table); data = K.unpack(rom, block)[0]
+        words = frame_words(rom, frames[G.PERSON_POSES[k][0]])
+        assert {w >> 9 for w in words} == {row}
+        assert all(not any(frame_words(rom, frames[o])) for o in G.OVERLAYS_OF[k])            # overlays off
+        assert frame_words(rom, frames[G.PERSON_POSES[1][0]]) == frame_words(orig, frames[G.PERSON_POSES[1][0]])
+        px = G.tile_px(tile(data, words[0] & 0x1FF), 0, 4)[0][0]
+        r, g, b, _ = FIVE[4 - n]
+        assert pal[px] == (b >> 3) << 10 | (g >> 3) << 5 | r >> 3                                      # member 4 - n
+
+
+def test_portraits_too_detailed_for_the_space_are_refused(tmp_path):
+    rom = families_rom(noise=False); orig = bytes(rom)
+    noisy = []
+    for i in range(5):
+        noisy.append(str(tmp_path / ("n%d.png" % i)))
+        G.write_png(noisy[-1], 32, 64, [((x * 37 + i) % 256, (x * 91) % 256, (x * 13) % 256, 255) for x in range(32 * 64)])
+    with pytest.raises(AssertionError, match="family 1: portraits too detailed"):
+        G.patch_families(rom, orig, [noisy])
+
+
 # ---------------------------------------------------------------- the emulator-state reader
 def test_ffstate_reads_sprites_layers_and_colours(capsys):
     import ffstate as T

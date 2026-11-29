@@ -52,7 +52,7 @@ Pour voir ce que le jeu fera de vos images avant de fabriquer :
 uv run --locked generator/familyfraud.py preview themes/mon-theme /tmp/apercu
 ```
 
-Sans la ROM, l'aperçu montre les candidats réduits à 32×64 en 15 couleurs, le logo et l'enseigne. Avec la ROM en troisième argument, il ajoute les décors, les planches et l'allure des familles, et refuse d'écrire dans un dossier suivi par git.
+Sans la ROM, l'aperçu montre les candidats réduits à 32×64 en 15 couleurs, les familles du thème, le logo et l'enseigne. Avec la ROM en troisième argument, il ajoute les décors, les planches et l'allure des familles, et refuse d'écrire dans un dossier suivi par git.
 
 Un thème peut dire d'où vient chacun de ses fichiers avec la clé facultative `credits` (auteur, licence, source, et comment il a été fait). Le [guide de curation des thèmes](themes/GUIDE.md) décrit les crédits et les critères d'un thème réussi et publiable. Avec Claude Code, la skill `theme-curation` du dépôt aide à créer un thème à partir d'une idée, à le relire et à l'essayer en jeu.
 
@@ -114,6 +114,26 @@ Avec Claude Code, la skill `bank-curation` du dépôt aide à écrire des questi
 
 Les banques sont publiées sous licence CC BY-SA 4.0 (`banks/LICENSE`), le code sous licence MIT : proposer une banque, c'est accepter de la publier sous cette licence.
 
+## Vos familles
+
+Le joueur choisit sa famille parmi quatre, avec Select, sur l'écran où il tape son nom. Un thème peut remplacer une à quatre de ces familles par les siennes, avec la clé `families` :
+
+```json
+"families": [
+  ["mamie.png", "papy.png", "tonton.png", "tata.png", "cousin.png"]
+]
+```
+
+Chaque famille compte cinq portraits, un par personne, de gauche à droite. La première famille du thème remplace celle que Select propose d'abord, la deuxième la suivante, et ainsi de suite ; les familles que le thème ne donne pas restent celles du jeu. Chaque portrait sert partout où la personne apparaît : dans la rangée de la famille (saisie du nom, plateau, écrans de score) et comme candidat au face-à-face, réduit à 32×64.
+
+Ce qu'il faut savoir :
+
+- **Les cinq personnes d'une famille partagent 15 couleurs.** Un fond uni, un cadrage en buste et des aplats passent mieux qu'une photo chargée. `preview` montre chaque famille telle que le jeu la dessinera.
+- **Dans la rangée, une personne n'est montrée que du haut** sur 48 ou 64 lignes, selon la place qu'occupait la personne d'origine.
+- **Les familles ne bougent pas.** Les gestes du jeu (applaudir quand la famille gagne la manche, le buzzer) montrent la personne immobile.
+- **La place est comptée.** Si des portraits trop détaillés ne tiennent pas dans la place du jeu, `build` s'arrête en nommant la famille.
+- **Pas avec `contestants`** : `families` dessine déjà les candidats.
+
 ## Les couleurs des familles
 
 Avec le réglage `"settings": {"family_colours": "name"}`, chaque famille prend des couleurs tirées de son nom, à chaque partie : la peau d'un côté, les cheveux et les vestes de l'autre. Le tirage est libre (une peau verte est permise) ; un même nom donne toujours la même allure, d'une partie à l'autre. Le jeu calcule ces couleurs lui-même, à partir du nom tapé ; sans le réglage, rien ne change.
@@ -126,7 +146,7 @@ uv run --locked generator/familyfraud.py look DUPONT "Family Feud (USA).sfc" dup
 
 L'image montre les planches de la première famille dans les couleurs que le jeu donnera à « DUPONT ».
 
-Contre l'ordinateur, les deux familles partagent une même rangée de couleurs : au face-à-face, les deux candidats portent celles de la dernière famille qui a eu la main. À deux joueurs, chaque famille a les siennes, partout. Si le thème dessine ses propres candidats (`contestants`), la famille 2 d'une partie à deux joueurs garde ses couleurs d'origine.
+Contre l'ordinateur, les deux familles partagent une même rangée de couleurs : au face-à-face, les deux candidats portent celles de la dernière famille qui a eu la main. À deux joueurs, chaque famille a les siennes, partout. Si le thème dessine ses propres candidats (`contestants`), la famille 2 d'une partie à deux joueurs garde ses couleurs d'origine. Les familles du thème gardent toujours les couleurs de leurs portraits ; si le thème donne au moins deux familles, la famille 2 d'une partie à deux joueurs garde aussi ses couleurs d'origine.
 
 ## Vérifier l'outil
 

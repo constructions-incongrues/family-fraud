@@ -39,6 +39,30 @@ def test_a_mistake_is_named_with_its_place(tmp_path, capsys, change, message):
     assert message in str(e.value)
 
 
+def families(n, size=5):
+    """n families of `size` portraits, all the Fraud theme's left picture, in place of its contestants"""
+    return lambda t: (t.pop("contestants"), t.get("credits", {}).pop("family-right.png", None),
+                      t.update(families=[["family-left.png"] * size] * n))
+
+
+@pytest.mark.parametrize("n", [1, 4])
+def test_one_to_four_families_of_five_portraits_are_accepted(tmp_path, n):
+    theme = G.read_theme(broken(tmp_path, families(n)))
+    assert len(theme["families"]) == n and all(len(f) == 5 for f in theme["families"])
+
+
+@pytest.mark.parametrize("change, message", [
+    (families(1, size=4), "families.0: List should have at least 5 items"),
+    (families(5), "families: List should have at most 4 items"),
+    (lambda t: t.update(families=[["family-left.png"] * 5]), "families already draws the contestants; drop contestants"),
+    (lambda t: (families(1)(t), t["families"][0].__setitem__(4, "absent.png")), "absent.png: file not found"),
+])
+def test_a_family_mistake_is_named(tmp_path, change, message):
+    with pytest.raises(SystemExit) as e:
+        G.read_theme(broken(tmp_path, change))
+    assert message in str(e.value)
+
+
 def test_a_missing_file_is_named(tmp_path):
     with pytest.raises(SystemExit, match="logoo.png: file not found"):
         G.read_theme(broken(tmp_path, lambda t: t.update(logo="logoo.png")))
