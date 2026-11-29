@@ -1,0 +1,126 @@
+{
+ "$defs": {
+  "BankQuestion": {
+   "additionalProperties": false,
+   "properties": {
+    "q": {
+     "description": "the question; see the bank rules in the README",
+     "minLength": 1,
+     "title": "Q",
+     "type": "string"
+    },
+    "answers": {
+     "description": "[answer, points]; capitals; \"/\" separates accepted spellings",
+     "items": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "type": "array"
+     },
+     "minItems": 1,
+     "title": "Answers",
+     "type": "array"
+    }
+   },
+   "required": [
+    "q",
+    "answers"
+   ],
+   "title": "BankQuestion",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "properties": {
+  "$schema": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "$Schema"
+  },
+  "language": {
+   "enum": [
+    "fr",
+    "en"
+   ],
+   "title": "Language",
+   "type": "string"
+  },
+  "title": {
+   "minLength": 1,
+   "title": "Title",
+   "type": "string"
+  },
+  "authors": {
+   "items": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "minItems": 1,
+   "title": "Authors",
+   "type": "array"
+  },
+  "source": {
+   "description": "where the points come from: a survey, or invented",
+   "enum": [
+    "sondage",
+    "inventé"
+   ],
+   "title": "Source",
+   "type": "string"
+  },
+  "main": {
+   "anyOf": [
+    {
+     "items": {
+      "$ref": "#/$defs/BankQuestion"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "main rounds",
+   "title": "Main"
+  },
+  "fast_money": {
+   "anyOf": [
+    {
+     "items": {
+      "$ref": "#/$defs/BankQuestion"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "Fast Money: at least 6 answers each",
+   "title": "Fast Money"
+  }
+ },
+ "required": [
+  "language",
+  "title",
+  "authors",
+  "source"
+ ],
+ "title": "Family Fraud question bank",
+ "type": "object"
+}

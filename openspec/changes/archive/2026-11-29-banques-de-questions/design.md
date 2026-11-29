@@ -33,6 +33,8 @@ Décisions en vigueur qui contraignent ce changement : ADR-0003 (un seul program
 
 **5. Validation des caractères au niveau du modèle.** Un validateur de `Bank` vérifie chaque question contre les caractères que le jeu affiche dans sa langue (l'alphabet de `ffcodec.ENTRY`, plus les accents de la table en `fr`), et chaque question de `fast_money` contre le minimum de 6 réponses. *Pourquoi* : une seule source pour `check`, `build` et le pipeline ; le message pydantic nomme déjà la question (`fast_money.3.answers`).
 
+*Précisé à l'implémentation* : en `fr`, une question n'admet pas les signes `# ( ) + / ; = [ ] ^`, parce que les capitales accentuées sont dessinées à leur place (un « ( » s'afficherait « È ») ; en `en`, ils restent permis. Une réponse n'admet que lettres, chiffres, espaces et `/`, après mise en capitales et retrait des accents, parce qu'elle se tape sur une grille sans ponctuation. Les messages nomment la question par sa série, son rang et son texte (`fast_money 1 « CITEZ UN ANIMAL »`).
+
 **6. `check` accepte une banque.** Si le chemin donné est un fichier `.json`, `check` le valide comme une banque ; si c'est un dossier, comme un thème (y compris ses banques). Un test parcourt `banks/**/*.json` et appelle cette validation : le job `test` existant couvre le pipeline, sans nouveau workflow. *Écarté* : un job dédié, qui dupliquerait l'installation de Python.
 
 **7. Schémas tirés des modèles.** `familyfraud.py schema` écrit `theme.schema.json` ; il apprend `schema bank` pour `bank.schema.json`. Un test refuse que l'un ou l'autre diverge de son modèle, comme aujourd'hui pour le thème.

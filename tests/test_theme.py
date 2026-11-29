@@ -11,7 +11,7 @@ FRAUD = os.path.join(ROOT, "themes", "fraud")
 
 def test_the_family_fraud_theme_is_valid():
     theme = G.read_theme(FRAUD)
-    assert len(theme["family_names"]) == 8 and theme["questions"]["main"]
+    assert len(theme["family_names"]) == 8 and theme["questions"]["main"] and theme["questions"]["from_banks"]
 
 
 def test_the_schema_file_is_derived_from_the_model():
@@ -31,7 +31,7 @@ def broken(tmp_path, change):
     (lambda t: t.update(screens={"studoi": "screens/studio.png"}), "unknown screen(s): studoi"),
     (lambda t: t.update(tiles={"font": "x.png"}), "unknown tile sheet(s): font"),
     (lambda t: t.update(music={"theme": "C4"}), "keys are numbers"),
-    (lambda t: t["questions"]["main"][0].update(answers=[]), "questions.Questions.main.0.answers: List should have at least 1 item"),
+    (lambda t: t.update(questions={"main": [{"q": "X", "answers": []}]}), "questions.Questions.main.0.answers: List should have at least 1 item"),
 ])
 def test_a_mistake_is_named_with_its_place(tmp_path, capsys, change, message):
     with pytest.raises(SystemExit) as e:

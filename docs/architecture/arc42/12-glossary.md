@@ -11,4 +11,6 @@
 | Bloc compacté | Images stockées compressées, que `ffpack` décompacte. |
 | BRR | Format des échantillons sonores de la console : blocs de 9 octets pour 16 échantillons. |
 | Planche | Image PNG de tous les motifs d'un jeu de tuiles, pour les modifier. |
+| Banque | Fichier JSON de questions, dans une langue, que les thèmes choisissent et fusionnent. |
+| Variante | Autre forme acceptée d'une réponse, séparée par `/` : `BANANE/BANANES`. |
 | LoROM | Organisation de la mémoire de la cartouche : banques de 32 Ko. |
