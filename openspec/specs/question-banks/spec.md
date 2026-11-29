@@ -1,7 +1,7 @@
 # question-banks Specification
 
 ## Purpose
-TBD - created by archiving change banques-de-questions. Update Purpose after archive.
+Tenir plusieurs banques de questions, par langue, partagées entre thèmes, et laisser chaque thème choisir lesquelles fusionner dans le jeu.
 
 ## Requirements
 

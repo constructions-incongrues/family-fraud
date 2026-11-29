@@ -165,6 +165,20 @@
      ],
      "default": null,
      "title": "Bullseye Round"
+    },
+    "family_colours": {
+     "anyOf": [
+      {
+       "const": "name",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "\"name\": each family's skin and hair drawn from its name, in play",
+     "title": "Family Colours"
     }
    },
    "title": "Settings",

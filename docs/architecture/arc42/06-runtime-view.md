@@ -22,6 +22,25 @@ sequenceDiagram
   G-->>A: ROM écrite et liste de ce qui a changé
 ```
 
+## Les couleurs des familles, dans le jeu
+
+Avec `family_colours`, le programme ajouté s'exécute à chaque image, juste avant que le jeu envoie ses couleurs à la console.
+
+```mermaid
+sequenceDiagram
+  participant N as fin d'image du jeu
+  participant C as programme ajouté ($01:EE40)
+  participant M as copie des couleurs ($0234)
+  N->>C: jsl, à la place de « lda #$00 ; sta $4300 » ($00:93D7)
+  C->>C: $08DF dit la famille : 0 → nom en $0701, sinon $06F5
+  C->>C: graine sur les lettres du nom, xorshift 16 bits
+  C->>M: rangée de sprites 0, cases 1-4 (peau) et 6-9 (cheveux, vestes)
+  C-->>N: refait l'instruction remplacée, rtl
+  N->>N: transfert des 512 octets vers la console
+```
+
+Le calcul est refait à chaque image : il coûte quelques milliers de cycles, sans effet visible en jeu (60 images par seconde dans ares).
+
 ## Vérifier l'aller-retour (`selftest`)
 
 `extract` écrit le jeu en thème dans un dossier temporaire, `build` le refabrique, puis la commande compare questions, textes, noms, décors, couleurs, planches, sons et instruments, images compactées et chansons. Les octets de disposition peuvent différer ; le contenu, non.

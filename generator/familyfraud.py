@@ -5,6 +5,7 @@
   familyfraud.py selftest ORIGINAL.sfc                 extract, rebuild, compare
   familyfraud.py check    THEME_DIR | BANK.json        validate a theme or a question bank without the ROM
   familyfraud.py schema   [bank]                       print the JSON Schema of theme.json, or of a bank
+  familyfraud.py look     NAME ORIGINAL.sfc OUT.png    draw a family line-up in the colours drawn from NAME
 
 THEME_DIR/theme.json (every key optional; a value may be inline data or the name of a JSON file beside it):
   "questions": {"main": [...], "fast_money": [...]}  each {"q": "CITEZ ...", "answers": [["RAT", 40], ["GOELAND/MOUETTE", 10]]}
@@ -823,16 +824,144 @@ def patch_instruments(rom, records):
     assert len(records) == S.N_INSTRUMENTS and all(len(r) == 8 for r in records)
     for i, r in enumerate(records): rom[S.INSTRUMENTS + 8*i: S.INSTRUMENTS + 8*i + 8] = bytes(r)
 
+# ---------------------------------------------------------------- 65816 mini-assembler (ADR-0003)
+# Only what the added code uses. Operand width comes from the digits: #$12 is 8-bit, #$1234 16-bit; $1234 is
+# absolute, $123456 long, $123456,x long indexed, $12,s stack relative. Anything else is refused.
+ASM_IMPLIED = dict(php=0x08, plp=0x28, pha=0x48, pla=0x68, phx=0xDA, plx=0xFA, phy=0x5A, ply=0x7A, rtl=0x6B, rts=0x60,
+                   inx=0xE8, iny=0xC8, dex=0xCA, dey=0x88, clc=0x18, sec=0x38, tax=0xAA, txa=0x8A, tay=0xA8, tya=0x98,
+                   nop=0xEA, xba=0xEB, cld=0xD8)
+ASM_ACC = dict(asl=0x0A, lsr=0x4A, rol=0x2A, ror=0x6A)
+ASM_IMM = dict(rep=0xC2, sep=0xE2, lda=0xA9, ldx=0xA2, ldy=0xA0, cmp=0xC9, cpx=0xE0, cpy=0xC0, adc=0x69, sbc=0xE9)
+ASM_IMM.update({'and': 0x29, 'ora': 0x09, 'eor': 0x49})
+ASM_ABS = dict(lda=0xAD, sta=0x8D, ldx=0xAE, stx=0x8E, ldy=0xAC, sty=0x8C, stz=0x9C, jsr=0x20, jmp=0x4C, inc=0xEE, dec=0xCE)
+ASM_LONG = dict(lda=0xAF, sta=0x8F, jsl=0x22, jml=0x5C, cmp=0xCF, adc=0x6F)
+ASM_LONG_X = dict(lda=0xBF, sta=0x9F)
+ASM_SR = dict(lda=0xA3, sta=0x83, cmp=0xC3, adc=0x63, sbc=0xE3)
+ASM_SR.update({'and': 0x23, 'ora': 0x03, 'eor': 0x43})
+ASM_BRANCH = dict(bne=0xD0, beq=0xF0, bpl=0x10, bmi=0x30, bcc=0x90, bcs=0xB0, bra=0x80)
+
+def assemble(lines, org):
+    """65816 source lines -> bytes placed at SNES address org (bank << 16 | address). Two passes: sizes, then bytes."""
+    def parse(line):
+        op, _, arg = line.split(';')[0].strip().partition(' '); return op.lower(), arg.strip().lower()
+    def encode(op, arg, pc, labels):
+        hexa = lambda s: int(s, 16)
+        if not arg and op in ASM_IMPLIED: return bytes([ASM_IMPLIED[op]])
+        if arg == 'a' and op in ASM_ACC: return bytes([ASM_ACC[op]])
+        if op in ASM_BRANCH:
+            if labels is None: return bytes(2)
+            assert arg in labels, 'unknown label: %s' % arg
+            d = labels[arg] - (pc + 2); assert -128 <= d <= 127, 'branch out of range: %s' % arg
+            return bytes([ASM_BRANCH[op], d & 0xFF])
+        m = re.fullmatch(r'#\$([0-9a-f]{2}|[0-9a-f]{4})', arg)
+        if m and op in ASM_IMM:
+            assert op not in ('rep', 'sep') or len(m[1]) == 2, 'rep and sep take an 8-bit operand'
+            return bytes([ASM_IMM[op]]) + hexa(m[1]).to_bytes(len(m[1]) // 2, 'little')
+        if (m := re.fullmatch(r'\$([0-9a-f]{2}),s', arg)) and op in ASM_SR: return bytes([ASM_SR[op], hexa(m[1])])
+        if (m := re.fullmatch(r'\$([0-9a-f]{6}),x', arg)) and op in ASM_LONG_X: return bytes([ASM_LONG_X[op]]) + hexa(m[1]).to_bytes(3, 'little')
+        if (m := re.fullmatch(r'\$([0-9a-f]{6})', arg)) and op in ASM_LONG: return bytes([ASM_LONG[op]]) + hexa(m[1]).to_bytes(3, 'little')
+        if (m := re.fullmatch(r'\$([0-9a-f]{4})', arg)) and op in ASM_ABS: return bytes([ASM_ABS[op]]) + hexa(m[1]).to_bytes(2, 'little')
+        if re.fullmatch(r'[a-z_][a-z0-9_]*', arg or '-') and op in ('jsl', 'jml', 'jsr', 'jmp'):
+            if labels is None: return bytes(4 if op in ('jsl', 'jml') else 3)
+            assert arg in labels, 'unknown label: %s' % arg
+            table, size = (ASM_LONG, 3) if op in ('jsl', 'jml') else (ASM_ABS, 2)
+            return bytes([table[op]]) + (labels[arg] & (0xFFFFFF if size == 3 else 0xFFFF)).to_bytes(size, 'little')
+        raise AssertionError('unknown instruction: %s %s' % (op, arg))
+    labels, pc = {}, org
+    for line in lines:
+        op, arg = parse(line)
+        if op.endswith(':'): assert op[:-1] not in labels, 'label defined twice: %s' % op[:-1]; labels[op[:-1]] = pc
+        elif op: pc += len(encode(op, arg, pc, None))
+    out, pc = b'', org
+    for line in lines:
+        op, arg = parse(line)
+        if op and not op.endswith(':'): code = encode(op, arg, pc, labels); out += code; pc += len(code)
+    return out
+
 # ---------------------------------------------------------------- game settings
 TIMER_SITES = (0x19B9, 0x1E8D, 0x2403)                  # "lda #46": the answer clock, one more than it first shows
 
 OPTIONS = ('main_theme', 'think_music', 'timer', 'bullseye_round')   # the option menu, in order: memory $06BA-$06BD, 0 = on
 BOOT_CALL, PATCH_AREA = 0x30, 0xEE00                    # a start-up "jsl $008149", and unused space in bank 1
 
+def option_code(settings):
+    """the start-up call it replaces, then each option's starting position into $06BA-$06BD (0 = on)"""
+    return assemble(['jsl $008149', 'php', 'sep #$20']
+                    + [l for i, k in enumerate(OPTIONS) for l in ('lda #$%02x' % (0 if settings.get(k, True) else 1), 'sta $%04x' % (0x06BA + i))]
+                    + ['plp', 'rtl'], 0x010000 | PATCH_AREA)
+
+# ---------------------------------------------------------------- family colours drawn from the family name (ADR-0003)
+# Found on save states of the original game, 2026-11-29 (issue #50):
+#   $0234-$0433  the game's copy of the 256 colours, sent to the console every frame by the routine at $00:93D7
+#   $0701, $06F5 the player's and the computer's family names, ASCII, 12 bytes, ended by 0
+#   $08DF        the family concerned: 0 for family 1 (name at $0701), 2 for family 2 (name at $06F5); it keeps
+#                its value between turns, and in a face-off both families share the one colour row
+#   sprite row 0 (copy at $0334) colours the families: skin in slots 1-4, hair and jackets in 6-9
+COLOUR_HOOK = 0x13D7                                    # first instruction of $93D7: "lda #$00 ; sta $4300"
+FAMILY_CODE = PATCH_AREA + 0x40                          # after the option code
+SKIN, HAIR = (1, 2, 3, 4), (6, 7, 8, 9)                  # darkest first
+ROW0 = 0x7E0334                                          # colour 0 of sprite row 0 in the copy
+
+def xorshift16(h):
+    h ^= (h << 7) & 0xFFFF; h ^= h >> 9; return h ^ (h << 8) & 0xFFFF
+
+def darker(c):
+    """about three quarters of each 5-bit channel: never brighter, so a ramp stays ordered"""
+    return ((c >> 1) & 0x3DEF) + ((c >> 2) & 0x1CE7)
+
+def family_colours(name):
+    """{slot: 15-bit colour} for sprite row 0, as the added code computes it in the game"""
+    h = 0x7A3B
+    for ch in name.encode('latin1')[:12]:
+        if not ch: break
+        h = (((h << 3) | (h >> 13)) & 0xFFFF) ^ ch
+    h = xorshift16(xorshift16(h)) or 1
+    out = {}
+    for part in (SKIN, HAIR):
+        h = xorshift16(h); c = (h & 0x7FFF) | 0x2108         # each channel at least 8: the lightest is never dark
+        for slot in reversed(part): out[slot] = c; c = darker(c)
+    return out
+
+def family_colour_code():
+    """Called with jsl from the colour transfer, every frame: draws the shown family's skin and hair from its name
+    into the colour copy, then does the instruction it replaced and returns. The Python twin is family_colours."""
+    slot = lambda i: '$%06x' % (ROW0 + 2 * i)
+    def ramp(part):                                       # A = state; writes the part's ramp, keeps the state
+        return (['jsr xorshift', 'pha', 'and #$7fff', 'ora #$2108', 'sta %s' % slot(part[-1])]
+                + [l for i in reversed(part[:-1]) for l in ('jsr darker', 'sta %s' % slot(i))] + ['pla'])
+    src = (['php', 'rep #$30', 'pha', 'phx', 'phy', 'cld',
+            'ldx #$000c', 'lda $7e08df', 'and #$00ff', 'beq player', 'ldx #$0000', 'player:',   # x: name offset from $06F5
+            'lda #$7a3b', 'pha', 'ldy #$000c',
+            'letter:', 'lda $7e06f5,x', 'and #$00ff', 'beq hashed', 'pha',
+            'lda $03,s'] + ['asl a', 'adc #$0000'] * 3 + ['eor $01,s', 'sta $03,s', 'pla', 'inx', 'dey', 'bne letter',
+            'hashed:', 'pla', 'jsr xorshift', 'jsr xorshift', 'cmp #$0000', 'bne seeded', 'lda #$0001', 'seeded:']
+           + ramp(SKIN) + ramp(HAIR)
+           + ['ply', 'plx', 'pla', 'plp', 'lda #$00', 'sta $004300', 'rtl',
+              'xorshift:', 'pha'] + ['asl a'] * 7 + ['eor $01,s', 'sta $01,s'] + ['lsr a'] * 9
+           + ['eor $01,s', 'sta $01,s', 'xba', 'and #$ff00', 'eor $01,s', 'plx', 'rts',
+              'darker:', 'pha', 'lsr a', 'and #$3def', 'pha', 'lda $03,s', 'lsr a', 'lsr a', 'and #$1ce7', 'clc', 'adc $01,s',
+              'plx', 'plx', 'rts'])
+    return assemble(src, 0x010000 | FAMILY_CODE)
+
+def look(name, game, out):
+    """Draw the first family line-up with the colours the game will draw from NAME."""
+    import ffpack as K
+    orig = open(game, 'rb').read(); colours = colours_at(orig, 0xEA00)
+    for slot, c in family_colours(name.upper()).items(): colours[slot] = (c & 31, c >> 5 & 31, c >> 10 & 31)
+    data = K.unpack(orig, PACKED['lineup_1'][0][0])[0]
+    sheet_png(out, data, len(data) // 32, 4, colours); print('%s: the %s family' % (out, name.upper()))
+
+def patch_family_colours(rom, orig):
+    assert orig[COLOUR_HOOK:COLOUR_HOOK + 5] == bytes.fromhex('a9008d0043'), 'colour transfer not where expected at %#x' % COLOUR_HOOK
+    code = family_colour_code()
+    assert set(orig[FAMILY_CODE:FAMILY_CODE + len(code)]) == {0xFF}, 'free space not where expected at %#x' % FAMILY_CODE
+    rom[FAMILY_CODE:FAMILY_CODE + len(code)] = code
+    rom[COLOUR_HOOK:COLOUR_HOOK + 5] = bytes([0x22, FAMILY_CODE & 0xFF, FAMILY_CODE >> 8, 0x01, 0xEA])   # jsl ; nop
+
 def patch_settings(rom, orig, settings):
     """{"answer_seconds": 45, "main_theme": true, "think_music": true, "timer": true, "bullseye_round": true}
     The four switches are the option menu's starting positions; the player can still change them."""
-    unknown = set(settings) - set(OPTIONS) - {'answer_seconds'}; assert not unknown, 'unknown settings: %s' % sorted(unknown)
+    unknown = set(settings) - set(OPTIONS) - {'answer_seconds', 'family_colours'}; assert not unknown, 'unknown settings: %s' % sorted(unknown)
     if 'answer_seconds' in settings:
         n = int(settings['answer_seconds']); assert 1 <= n <= 99, 'answer_seconds must be 1 to 99'
         for at in TIMER_SITES:
@@ -842,10 +971,7 @@ def patch_settings(rom, orig, settings):
         # the game starts with all four on because it clears its memory; to start one off, a few instructions are
         # added in unused space and run right after that clearing, in place of one start-up call (which they make)
         assert orig[BOOT_CALL:BOOT_CALL+4] == b'\x22\x49\x81\x00' and set(orig[PATCH_AREA:PATCH_AREA+64]) == {0xFF}, 'start-up code not where expected'
-        code = bytes([0x22, 0x49, 0x81, 0x00, 0x08, 0xE2, 0x20])            # jsl $008149 ; php ; sep #$20
-        for i, k in enumerate(OPTIONS):
-            code += bytes([0xA9, 0 if settings.get(k, True) else 1, 0x8D, 0xBA + i, 0x06])   # lda #n ; sta $06BA+i
-        code += bytes([0x28, 0x6B])                                         # plp ; rtl
+        code = option_code(settings)
         rom[PATCH_AREA:PATCH_AREA+len(code)] = code
         rom[BOOT_CALL:BOOT_CALL+4] = bytes([0x22, PATCH_AREA & 0xFF, PATCH_AREA >> 8, 0x01])   # jsl $01EE00
 
@@ -872,6 +998,7 @@ class Settings(Strict):
     think_music: bool | None = None
     timer: bool | None = None
     bullseye_round: bool | None = None
+    family_colours: Literal['name'] | None = Field(None, description='"name": each family\'s skin and hair drawn from its name, in play')
 
 FileName = Annotated[str, Field(min_length=1, description='a file beside theme.json')]
 QuestionsData = Questions | list[Question]
@@ -1049,6 +1176,7 @@ def build(theme_dir, rom_path, out_path):
         patch_questions(rom, orig, q['main'], 'A', language); patch_questions(rom, orig, second, 'B', language)
         done.append('%d + %d questions' % (len(q['main']), len(second)))
     if theme.get('settings'): patch_settings(rom, orig, theme['settings']); done.append('settings')
+    if theme.get('settings', {}).get('family_colours') == 'name': patch_family_colours(rom, orig); done.append('family colours from names')
     if theme.get('texts'): patch_texts(rom, orig, data('texts')); done.append('%d texts' % len(data('texts')))
     if theme.get('family_names'): patch_names(rom, theme['family_names']); done.append('family names')
     if theme.get('palettes'): patch_palettes(rom, data('palettes')); done.append('palettes')
@@ -1135,5 +1263,6 @@ if __name__ == '__main__':
     elif cmd == 'selftest': selftest(sys.argv[2])
     elif cmd == 'build': build(*sys.argv[2:5])
     elif cmd == 'check': check(sys.argv[2])
+    elif cmd == 'look': look(*sys.argv[2:5])
     elif cmd == 'schema': print(json.dumps((Bank if sys.argv[2:] == ['bank'] else Theme).model_json_schema(by_alias=True), indent=1, ensure_ascii=False))
     else: sys.exit(__doc__)

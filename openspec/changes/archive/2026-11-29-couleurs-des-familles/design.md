@@ -29,13 +29,13 @@ Décisions en vigueur concernées : ADR-0003 (le code reste dans `familyfraud.py
 
 **2. Les couleurs gardent l'ordre des dégradés.** Pour chaque partie du corps, le programme tire une teinte et en dérive le dégradé (même teinte, luminosités décroissantes), au lieu de tirer chaque case séparément. *Pourquoi* : en tirage libre, une peau verte reste un visage ; quinze couleurs indépendantes donneraient un bruit illisible.
 
-**3. Écrire dans la copie, à chaque image, juste avant le transfert.** Le programme est appelé à la place de l'appel `20 D7 93` du code de fin d'image : il fait son travail puis saute à `$93D7`. *Pourquoi* : la copie est renvoyée juste après, donc nos couleurs ne se perdent pas, même si le jeu recharge la rangée depuis la ROM entre-temps. *Coût* : quelques centaines de cycles par image, dans le temps de fin d'image ; à mesurer.
+**3. Écrire dans la copie, à chaque image, juste avant le transfert.** Le programme remplace la première instruction de `$93D7` (`lda #$00 ; sta $4300`, 5 octets) par `jsl $01EE40 ; nop` : il fait son travail, refait l'instruction remplacée et revient. La banque 0 n'a pas de place libre ; ce détour n'en demande pas. *Pourquoi* : la copie est renvoyée juste après, donc nos couleurs ne se perdent pas, même si le jeu recharge la rangée depuis la ROM entre-temps. *Coût* : quelques centaines de cycles par image, dans le temps de fin d'image ; à mesurer.
 
-**4. Ne recolorer que sur les écrans des familles.** Le programme n'écrit que si la famille affichée est connue ; il lit pour cela la variable du jeu qui la désigne. *Inconnue* : cette variable reste à trouver (tâche 1.2). Si la rangée 0 colorie aussi autre chose ailleurs (tâche 1.3), la même variable décidera d'écrire ou non.
+**4. La famille concernée vient de `$08DF`.** Relevée en jeu (tâche 1.2) : 0 pour la famille 1 (nom en `$0701`), non nul pour la famille 2 (nom en `$06F5`), sur l'écran des noms, pendant une réponse et sur l'écran des totaux ; elle garde sa valeur entre deux tours. La rangée 0 ne colorie rien d'autre sur les écrans vus (titre, animateur, tableau) : le programme écrit sans condition. Au face-à-face, les deux candidats partagent la rangée et prennent les couleurs de la dernière famille qui a eu la main ; les distinguer demanderait de changer la rangée de l'un d'eux, ce que cette proposition ne fait pas.
 
 **5. Le générateur calcule les mêmes couleurs.** Le programme est écrit en mnémoniques avec étiquettes et assemblé par le mini-assembleur (ADR-0003). Une fonction `family_colours(name)` en Python reproduit exactement le programme ; les tests comparent ses sorties à des valeurs fixées, et une commande peut afficher l'allure d'un nom. *Pourquoi* : le pipeline n'a pas le jeu ; ce double calcul est la seule vérification automatique possible.
 
-**6. Deux étapes.** D'abord peau et cheveux (rangée 0, tout est connu sauf la variable de famille) ; ensuite les vêtements, une fois identifiées les rangées du décor et ce qu'elles colorent d'autre. La seconde étape peut être abandonnée si ces rangées colorent aussi le tableau ou l'animateur.
+**6. Les vestes viennent avec les cheveux.** Le dessin des familles donne aux vestes les cases 6 à 9, celles des cheveux : elles changent ensemble, sans étape de plus. Les chemises et cravates (case 13) gardent leur couleur ; aucune rangée du décor n'est touchée.
 
 ## Risks / Trade-offs
 
@@ -47,8 +47,5 @@ Décisions en vigueur concernées : ADR-0003 (le code reste dans `familyfraud.py
 
 ## Open Questions
 
-- Quelle variable du jeu dit quelle famille est affichée ?
-- La rangée 0 colorie-t-elle autre chose ailleurs dans le jeu ?
-- Quelles cases au-dessus de 4 sont les cheveux, les yeux, les contours ?
-- Quelles rangées du décor colorent les vêtements, et que colorent-elles d'autre ?
+- `$08DF` n'a été vu ni pendant le Fast Money ni dans une partie à deux joueurs.
 - Aucune décision en vigueur n'est à revoir.
