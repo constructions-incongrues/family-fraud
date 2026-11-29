@@ -3,7 +3,8 @@
  "language": "fr",
  "title": "Family Fraud",
  "authors": [
-  "Tristan Rivoallan"
+  "Tristan Rivoallan",
+  "Claude"
  ],
  "source": "inventé",
  "main": [
@@ -92,94 +93,181 @@
    ]
   },
   {
-   "q": "CITEZ UNE COULEUR DU DRAPEAU FRANÇAIS",
+   "q": "CITEZ UNE EXCUSE POUR NE PAS RAPPELER QUELQU'UN",
    "answers": [
     [
-     "BLANC",
-     25
+     "BATTERIE",
+     30
     ],
     [
-     "BLEU",
+     "RESEAU",
+     22
+    ],
+    [
+     "TRAVAIL/BOULOT",
+     18
+    ],
+    [
+     "OUBLI/OUBLIE",
+     15
+    ],
+    [
+     "SOMMEIL/DORMAIS",
+     9
+    ],
+    [
+     "MALADE",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QUI FAIT DU BRUIT LA NUIT",
+   "answers": [
+    [
+     "VOISIN/VOISINS",
+     35
+    ],
+    [
+     "CHAT/CHATS",
+     20
+    ],
+    [
+     "RONFLEMENT/RONFLER",
+     18
+    ],
+    [
+     "MOTO/SCOOTER",
+     12
+    ],
+    [
+     "FRIGO",
+     9
+    ],
+    [
+     "CHAUDIERE",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN ENDROIT OÙ ON PERD SES CLÉS",
+   "answers": [
+    [
+     "CANAPE",
+     32
+    ],
+    [
+     "POCHE",
+     22
+    ],
+    [
+     "SAC",
+     18
+    ],
+    [
+     "VOITURE",
+     13
+    ],
+    [
+     "PORTE",
+     9
+    ],
+    [
+     "BUREAU",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE RAISON DE FRAUDER LE MÉTRO",
+   "answers": [
+    [
+     "CHER/PRIX",
+     38
+    ],
+    [
+     "TICKET/PAS DE TICKET",
+     24
+    ],
+    [
+     "RETARD/PRESSE",
+     16
+    ],
+    [
+     "HABITUDE",
+     10
+    ],
+    [
+     "GREVE",
+     7
+    ],
+    [
+     "DEFI",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON FAIT SEMBLANT D'AIMER",
+   "answers": [
+    [
+     "CADEAU/CADEAUX",
+     36
+    ],
+    [
+     "CUISINE/REPAS",
+     24
+    ],
+    [
+     "BELLE MERE/BEAU PERE",
+     15
+    ],
+    [
+     "TRAVAIL/BOULOT",
+     11
+    ],
+    [
+     "SPORT",
+     8
+    ],
+    [
+     "FILM",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ CE QU'ON RÉPOND QUAND ON N'A PAS ÉCOUTÉ",
+   "answers": [
+    [
+     "QUOI",
      40
     ],
     [
-     "ROUGE",
-     35
+     "HEIN",
+     22
+    ],
+    [
+     "OUI",
+     18
+    ],
+    [
+     "PARDON",
+     10
+    ],
+    [
+     "OK/DACCORD",
+     6
+    ],
+    [
+     "CARREMENT",
+     4
     ]
    ]
   }
  ],
  "fast_money": [
-  {
-   "q": "CITEZ UN JOUR DE LA SEMAINE",
-   "answers": [
-    [
-     "LUNDI",
-     25
-    ],
-    [
-     "VENDREDI",
-     20
-    ],
-    [
-     "DIMANCHE",
-     18
-    ],
-    [
-     "SAMEDI",
-     15
-    ],
-    [
-     "MERCREDI",
-     10
-    ],
-    [
-     "MARDI",
-     7
-    ],
-    [
-     "JEUDI",
-     5
-    ]
-   ]
-  },
-  {
-   "q": "CITEZ UN INSTRUMENT DE MUSIQUE",
-   "answers": [
-    [
-     "GUITARE",
-     30
-    ],
-    [
-     "PIANO",
-     25
-    ],
-    [
-     "VIOLON",
-     13
-    ],
-    [
-     "BATTERIE",
-     10
-    ],
-    [
-     "FLUTE",
-     8
-    ],
-    [
-     "TROMPETTE",
-     6
-    ],
-    [
-     "ACCORDEON",
-     5
-    ],
-    [
-     "SAXOPHONE/SAXO",
-     3
-    ]
-   ]
-  },
   {
    "q": "CITEZ UN MOYEN DE TRANSPORT",
    "answers": [
@@ -214,30 +302,38 @@
    ]
   },
   {
-   "q": "CITEZ UNE BOISSON CHAUDE",
+   "q": "CITEZ UNE CHOSE QU'ON MET SUR UNE CRÊPE",
    "answers": [
     [
-     "CAFE",
-     45
+     "SUCRE",
+     30
     ],
     [
-     "THE",
-     25
+     "NUTELLA/CHOCOLAT",
+     28
     ],
     [
-     "CHOCOLAT/CHOCOLAT CHAUD",
-     12
+     "CONFITURE/CONFITURES",
+     15
     ],
     [
-     "TISANE/INFUSION",
-     10
+     "BEURRE",
+     9
     ],
     [
-     "LAIT/LAIT CHAUD",
+     "MIEL",
+     6
+    ],
+    [
+     "CITRON",
      5
     ],
     [
-     "SOUPE/BOUILLON",
+     "JAMBON",
+     4
+    ],
+    [
+     "FROMAGE",
      3
     ]
    ]
