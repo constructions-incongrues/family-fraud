@@ -1,5 +1,6 @@
 """Read an ares save state taken on the question screen (debug aid). Usage: ffstate.py ROM STATE
 Edit one to jump to a moment of play: ffstate.py edit STATE OUT score1=310 time=99 control=2
+Keys that type a word on the answer grid: ffstate.py keys WORD [PAD]
 Prints which packed scene block is loaded and, for each contestant sprite group, which pose of the scene it is."""
 import struct, sys
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
@@ -91,11 +92,29 @@ def edit(st, score1=None, score2=None, time=None, control=None):
         st[WRAM + CONTROL] = 0 if control == 1 else 2
     return bytes(st)
 
+# ---------------------------------------------------------------- typing on the letter grid
+GRID = ('ABCDEFGHIJKLM', 'NOPQRSTUVWXYZ', '0123456789_')          # the third row ends with END, never typed
+PADS = {1: dict(up='i', down='k', left='j', right='l', a='z', start='Return'),
+        2: dict(up='h', down='n', left='b', right='c', a='s', start='space')}   # ares keys, AZERTY, as macOS sends them
+
+def keys(text, pad=1):
+    """-> the ares key presses that type TEXT on the answer grid from its A, then Start; moves never wrap"""
+    k = PADS[int(pad)]; r = c = 0; out = []
+    for ch in text.upper().replace(' ', '_'):
+        at = [(i, row.index(ch)) for i, row in enumerate(GRID) if ch in row]
+        assert at, '%r cannot be typed on the grid (letters, digits and spaces only)' % ch
+        (tr, tc), = at
+        out += [k['down'] if tr > r else k['up']] * abs(tr - r) + [k['right'] if tc > c else k['left']] * abs(tc - c) + [k['a']]
+        r, c = tr, tc
+    return out + [k['start']]
+
 def edit_file(src, dst, **values):
     st = edit(open(src, 'rb').read(), **values)
     open(dst, 'wb').write(st)
 
-if __name__ == '__main__' and sys.argv[1:2] == ['edit']:
+if __name__ == '__main__' and sys.argv[1:2] == ['keys']:
+    print('\n'.join(keys(sys.argv[2], *sys.argv[3:4])))
+elif __name__ == '__main__' and sys.argv[1:2] == ['edit']:
     # ffstate.py edit STATE OUT [score1=310] [score2=43] [time=99] [control=1]
     edit_file(sys.argv[2], sys.argv[3], **{k: int(v) for k, v in (a.split('=') for a in sys.argv[4:])})
     print(read(open(sys.argv[3], 'rb').read()))

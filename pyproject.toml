@@ -9,7 +9,11 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "coverage"]
+dev = [
+    "pytest",
+    "coverage",
+    "skills-ref>=0.1.1",
+]
 
 [tool.uv]
 package = false

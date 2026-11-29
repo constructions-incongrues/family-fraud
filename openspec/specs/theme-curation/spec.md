@@ -73,3 +73,14 @@ Les défauts d'un thème proposé qui violent T1 à T6 SHALL bloquer la fusion p
 #### Scenario: Défaut de droits bloquant
 - **WHEN** une pull request ajoute un thème dont une musique est créditée `CC0` alors qu'elle reprend une chanson du commerce
 - **THEN** un commentaire de ligne cite T2 et la fusion attend que le fil soit résolu
+
+### Requirement: Touches pour taper sur la grille
+`ffstate.py keys TEXTE [MANETTE]` SHALL écrire la suite de touches d'ares qui tape `TEXTE` sur la grille de lettres du jeu (lettres, chiffres, espace), en partant de la case A, pour la manette 1 (par défaut) ou 2, une touche par ligne, et finir par la touche Start de cette manette. Elle SHALL refuser un caractère que la grille n'a pas. L'essai en jeu de la skill `theme-curation` SHALL taper les réponses avec cette suite.
+
+#### Scenario: Mot tapé par la manette 2
+- **WHEN** on lance `keys BAG 2`
+- **THEN** la sortie est `c`, `s`, `b`, `s`, puis six fois `c`, puis `s` et `space`
+
+#### Scenario: Caractère absent
+- **WHEN** on lance `keys L'ANANAS`
+- **THEN** la commande refuse l'apostrophe et le dit

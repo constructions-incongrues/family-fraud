@@ -1,7 +1,21 @@
 ---
 name: bank-curation
 description: Écrire, relire ou accueillir une banque de questions de Family Fraud (banks/<langue>/*.json). À utiliser quand on veut rédiger des questions pour une banque, relire une banque sur ses critères de jouabilité, ou relire une pull request qui touche banks/ par son numéro.
-allowed-tools: Read, Glob, Grep, Edit(banks/**), Bash(uv run --locked generator/familyfraud.py check:*), Bash(gh repo view:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr comment:*), Bash(gh api repos/*/pulls/*/comments:*), Bash(git fetch origin pull/*), Bash(git show:*)
+allowed-tools:
+  - Read
+  - Glob
+  - Grep
+  - Edit(banks/**)
+  - Bash(uv run --locked generator/familyfraud.py check:*)
+  - Bash(uv run --locked generator/familyfraud.py similar:*)
+  - Bash(gh repo view:*)
+  - Bash(gh pr view:*)
+  - Bash(gh pr diff:*)
+  - Bash(gh pr comment:*)
+  - Bash(gh api repos/*/pulls/*/comments:*)
+  - Bash(git fetch origin pull/*)
+  - Bash(git show:*)
+compatibility: Dans le dépôt family-fraud seulement (renvoie à banks/GUIDE.md et au générateur). Demande uv et gh ; la comparaison au jeu d'origine demande le jeu extrait dans themes/original.
 license: MIT
 ---
 
@@ -33,7 +47,7 @@ Trois gestes. Demande lequel si la demande ne le dit pas.
 
 1. Lance `check` sur la banque. S'il échoue, rapporte ses messages et arrête-toi là.
 2. Passe chaque question sur C1 à C7. Pour chaque défaut : la question, le critère en lien (`[C2](banks/GUIDE.md#c2)`), ce qui ne va pas, une correction proposée.
-3. **Jeu d'origine (C5)** : si `themes/original/questions.json` existe sur la machine, cherche les questions de la banque qui reprennent une de ses questions (même texte ou même sens, en anglais comme traduit). Ne cite **que la question de la banque**, jamais le texte du jeu d'origine, nulle part : ni dans la conversation, ni dans un fichier, ni dans un commentaire. Si le fichier n'existe pas, dis que C5 n'a pas pu être vérifié contre le jeu.
+3. **Jeu d'origine (C5)** : traduis chaque question en deux à quatre mots anglais clés (sans NAME ni SOMETHING) et lance `uv run --locked generator/familyfraud.py similar MOT MOT…`. Une question du jeu qui partage tous tes mots, sans autre mot autour, est une reprise probable : examine-la. Ne cite **que la question de la banque**, jamais le texte du jeu d'origine, nulle part : ni dans la conversation, ni dans un fichier, ni dans un commentaire. Si la commande dit que le jeu n'est pas extrait, dis que C5 n'a pas pu être vérifié contre le jeu.
 4. **Doublons de sens (C6)** : compare aux questions des autres banques de `banks/` et signale les questions proches, comme conseil.
 5. Rends la liste, défauts bloquants (C1 à C5) d'abord, conseils (C6, C7) ensuite. Ne modifie la banque que si la personne le demande.
 
