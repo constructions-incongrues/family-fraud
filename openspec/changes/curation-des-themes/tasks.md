@@ -20,8 +20,8 @@
 
 ## 4. Skill et kit d'essai
 
-- [ ] 4.1 Aides dans `ffstate.py` pour modifier une sauvegarde (score, temps, famille qui a la main), avec tests sur un état synthétique
-- [ ] 4.2 Écrire `.claude/skills/theme-curation/SKILL.md` (quatre gestes) et l'autoriser dans `.gitignore` ; vérifier `git ls-files`
+- [x] 4.1 Aides dans `ffstate.py` pour modifier une sauvegarde (score, temps, famille qui a la main), avec tests sur un état synthétique
+- [x] 4.2 Écrire `.claude/skills/theme-curation/SKILL.md` (quatre gestes) et l'autoriser dans `.gitignore` ; vérifier `git ls-files`
 - [ ] 4.3 Sauvegardes de référence prises en jeu (noms, face-à-face, plateau, Fast Money, deux joueurs), rangées hors du dépôt ; leur emplacement et les touches d'ares décrits dans la skill
 - [ ] 4.4 Essai : créer avec la skill un petit thème à partir d'une intention, le relire, l'essayer en jeu ; noter ce qui a marché
 
