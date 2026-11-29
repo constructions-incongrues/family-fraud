@@ -43,7 +43,7 @@ def test_a_family_is_shown_as_the_build_will_draw_it(tmp_path):
                                                     "family-2-face-off.png", "family-2-line-up.png"]
     pal, pix = G.family_pictures(names)
     up = lambda v: v << 3 | v >> 2
-    for name, rows in (("family-2-face-off.png", [4] * 5), ("family-2-line-up.png", G.LINEUP_HEIGHTS[1])):
+    for name, rows in (("family-2-face-off.png", [4] * 5), ("family-2-line-up.png", [min(h, 3) for h in G.LINEUP_HEIGHTS[1]])):
         w, h, px = G.read_png(str(tmp_path / "out" / name))
         assert (w, h) == (5 * 32 * G.PREVIEW_SCALE, 64 * G.PREVIEW_SCALE)
         for p in range(5):

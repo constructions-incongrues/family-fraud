@@ -129,10 +129,10 @@ Chaque famille compte cinq portraits, un par personne, de gauche à droite. La p
 Ce qu'il faut savoir :
 
 - **Les cinq personnes d'une famille partagent 15 couleurs.** Un fond uni, un cadrage en buste et des aplats passent mieux qu'une photo chargée. `preview` montre chaque famille telle que le jeu la dessinera.
-- **Dans la rangée, une personne n'est montrée que du haut**, sur 32, 48 ou 64 lignes selon la place qu'occupait la personne d'origine. `preview` écrit pour chaque famille sa rangée (`family-N-line-up.png`) et ses candidats (`family-N-face-off.png`).
+- **Dans la rangée, une personne n'est montrée que du haut**, sur 32 ou 48 lignes selon sa place : elle se tient derrière le pupitre, qui cache le reste. `preview` écrit pour chaque famille sa rangée (`family-N-line-up.png`) et ses candidats (`family-N-face-off.png`).
 - **La famille de droite est montrée en miroir**, comme dans le jeu d'origine : rangée inversée, portraits retournés, et candidat de droite retourné au face-à-face. Évitez le texte sur les portraits.
 - **Les familles ne bougent pas.** Les gestes du jeu (applaudir quand la famille gagne la manche, le buzzer) montrent la personne immobile.
-- **La place est comptée.** Si des portraits trop détaillés ne tiennent pas dans la place du jeu, `build` s'arrête en nommant la famille.
+- **La place est comptée.** Si des portraits trop détaillés ne tiennent pas dans la place du jeu, `build` s'arrête en nommant la famille et le portrait le plus lourd. Des aplats de couleur prennent peu de place ; une trame ou le grain d'une photo en prennent beaucoup.
 - **Pas avec `contestants`**, ni avec une planche `tiles` de la famille remplacée (`lineup_3`, `lineup_1`, `lineup_2`, `lineup_4` pour les familles 1 à 4) : `families` dessine déjà ces personnes.
 
 ## Les couleurs des familles

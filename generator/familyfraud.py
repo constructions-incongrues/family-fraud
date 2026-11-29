@@ -642,6 +642,8 @@ BACK_PEOPLE = 0x4F
 LINEUP_SHEETS = ('lineup_3', 'lineup_1', 'lineup_2', 'lineup_4')   # Select position -> its sheet in "tiles"
 LINEUP_HEIGHTS = ((3, 4, 3, 4, 4), (3, 4, 3, 4, 3), (3, 4, 3, 4, 3), (3, 4, 3, 2, 3))   # rest pose of each person, in
                                                          # 16-pixel sprites: the line-up shows the top 16 h rows
+ABOVE_DESK = 3                                           # sprite rows of a line-up person above the desk; the
+                                                         # game draws the taller ones over it, so they stop there
 SPRITE_ROWS = 0xEA00                                     # sprite row r's 16 colours at 0xEA00 + 32 r
 
 def family_pictures(paths):
@@ -654,11 +656,23 @@ def frame_words(rom, frame):
     off, w, h = frame
     return list(struct.unpack_from('<%dH' % (w * h), rom, off))
 
-def repack(rom, orig, block, data, what):
-    """pack a block back in place, refusing it when it outgrows the original's space"""
+def repack(rom, orig, block, data, what, drawn):
+    """pack a block back in place, refusing it when it outgrows the original's space. drawn = {portrait: its sprites};
+    the refusal names the portrait whose sprites cost the most bytes"""
     import ffpack as K
-    new = K.pack(bytes(data), rom[block:block + 32]); room = K.unpack(orig, block)[1] - block
-    assert len(new) <= room, '%s: portraits too detailed (%d bytes, room for %d); simplify them' % (what, len(new), room)
+    pack = lambda d: K.pack(bytes(d), rom[block:block + 32])
+    new = pack(data); room = K.unpack(orig, block)[1] - block
+    if len(new) > room:
+        def without(chars):
+            d = bytearray(data)
+            for c in chars:
+                for tx in (0, 1):
+                    for ty in (0, 1):
+                        if tile_at(c, tx, ty) + 32 <= len(d): d[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = bytes(32)
+            return len(new) - len(pack(d))
+        heaviest = max(drawn, key=lambda f: without(drawn[f]))
+        raise AssertionError('%s: portraits too detailed (%d bytes, room for %d); the heaviest is %s, give it flatter '
+                             'colours and no dithering' % (what, len(new), room, os.path.basename(heaviest)))
     rom[block:block + len(new)] = new
     rom[block + len(new):block + room] = orig[block + len(new):block + room]   # no leftovers of an earlier repack
 
@@ -674,21 +688,27 @@ def patch_families(rom, orig, families):
         struct.pack_into('<16H', rom, SPRITE_ROWS + 32 * row, 0, *[b << 10 | g << 5 | r for r, g, b in pal])
         base, count = FAMILY_BACKS[n]; rom[base + 32 * BACK_PEOPLE:base + 32 * count] = bytes(32 * (count - BACK_PEOPLE))
         frames = scene_frames(rom, table); data = bytearray(K.unpack(rom, block)[0])
+        assert all(frames[LINEUP_REST + p][1] == 2 for p in range(5)), 'family %d: unexpected line-up width' % (n + 1)
         rest = [frame_words(rom, frames[LINEUP_REST + p]) for p in range(5)]
-        kept = {x & 0x1FF for k in range(LINEUP_REST + 5) for x in frame_words(rom, frames[k]) if x}
-        cleared = {x & 0x1FF for g in LINEUP_GESTURES for p in range(5) for x in frame_words(rom, frames[g + p]) if x} - kept
+        below = {x & 0x1FF for words in rest for x in words[2 * ABOVE_DESK:] if x}     # rows hidden behind the desk
+        kept = {x & 0x1FF for k in range(LINEUP_REST) for x in frame_words(rom, frames[k]) if x} \
+             | {x & 0x1FF for words in rest for x in words[:2 * ABOVE_DESK] if x}
+        cleared = ({x & 0x1FF for g in LINEUP_GESTURES for p in range(5) for x in frame_words(rom, frames[g + p]) if x}
+                   | below) - kept
         for c in cleared:
             for tx in (0, 1):
                 for ty in (0, 1):
                     if tile_at(c, tx, ty) + 32 <= len(data): data[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = bytes(32)
+        drawn_here = {}
         for p, words in enumerate(rest):
-            words = [x & ~0x0E00 | row << 9 if x else 0 for x in words]
+            words = [x & ~0x0E00 | row << 9 if x and j < 2 * ABOVE_DESK else 0 for j, x in enumerate(words)]
+            drawn_here.setdefault(families[n][p], []).extend(x & 0x1FF for x in words if x)   # a file may be reused
             for k in [LINEUP_REST] + list(LINEUP_GESTURES):
                 off, w, h = frames[k + p]
                 struct.pack_into('<%dH' % (w * h), rom, off, *(words + [0] * (w * h))[:w * h])
             for j, x in enumerate(words):
                 if x: draw_sprite(data, x & 0x1FF, pix[p], j)
-        repack(rom, orig, block, data, 'family %d' % (n + 1))
+        repack(rom, orig, block, data, 'family %d' % (n + 1), drawn_here)
     for s, (block, table) in enumerate(SCENES):        # scene s holds member 4 - s of every family
         frames = scene_frames(rom, table); data = bytearray(K.unpack(rom, block)[0])
         for n, (pal, pix) in enumerate(drawn):
@@ -705,7 +725,7 @@ def patch_families(rom, orig, families):
             for p in OVERLAYS_OF[k]:
                 off, w, h = frames[p]; struct.pack_into('<%dH' % (w * h), rom, off, *[0] * (w * h))
             for j, c in enumerate(chars): draw_sprite(data, c, pix[4 - s], j)
-            repack(rom, orig, block, data, 'family %d, face-off scene %05x' % (n + 1, block))   # names the family that overflows
+            repack(rom, orig, block, data, 'family %d, face-off scene %05x' % (n + 1, block), {families[n][4 - s]: chars})   # names the family that overflows
 
 # ---------------------------------------------------------------- screen backgrounds (plain 4bpp layers)
 # name: (32x32 tilemap, tile 0, {palette number: where its 16 colours live}). Found by reading emulator states
@@ -1107,7 +1127,7 @@ def preview(theme_dir, out_dir, game=None):
         def colour(x, y, pal=pal, pix=pix, rows=None):
             v = pix[x // 32][y][x % 32] if rows is None or y < 16 * rows[x // 32] else 0
             return tuple(up(c) for c in pal[v - 1]) + (255,) if v else (0, 0, 0, 0)
-        jobs.append(('family-%d-line-up.png' % i, 5 * 32, 64, lambda x, y, c=colour, r=LINEUP_HEIGHTS[i - 1]: c(x, y, rows=r)))
+        jobs.append(('family-%d-line-up.png' % i, 5 * 32, 64, lambda x, y, c=colour, r=[min(h, ABOVE_DESK) for h in LINEUP_HEIGHTS[i - 1]]: c(x, y, rows=r)))
         jobs.append(('family-%d-face-off.png' % i, 5 * 32, 64, colour))
     for key, w, h in (('logo', 119, 66), ('sign', 32, 8)):
         if theme.get(key):

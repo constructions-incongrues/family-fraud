@@ -604,9 +604,9 @@ def families_rom(noise=True):
     for block, table, _, _ in G.FAMILIES:
         sprites = iter(SPRITES)
         packed = K.pack(data, header(2, TILES, [0])); rom[block:block + len(packed)] = packed
-        rest = [[next(sprites) for _ in range(6)] for _ in range(5)]
+        rest = [[next(sprites) for _ in range(8 if p == 1 else 6)] for p in range(5)]          # person 2 is taller
         gestures = [[r[:2] + [next(sprites) for _ in range(4)] for r in rest] for _ in range(4)]
-        pose_table(rom, table, [(1, 1, [SPRITES[-1]])] * 4 + [(2, 3, r) for r in rest] + [(2, 3, g) for gs in gestures for g in gs])
+        pose_table(rom, table, [(1, 1, [SPRITES[-1]])] * 4 + [(2, len(r) // 2, r) for r in rest] + [(2, 3, g) for gs in gestures for g in gs])
     return rom
 
 
@@ -648,13 +648,45 @@ def test_every_gesture_of_a_line_up_person_shows_the_person_at_rest(tmp_path):
     frames = G.scene_frames(rom, table); data = K.unpack(rom, block)[0]
     for p in range(5):
         rest = frame_words(rom, frames[G.LINEUP_REST + p])
-        assert {w >> 9 & 7 for w in rest} == {row}
-        assert all(frame_words(rom, frames[g + p]) == rest for g in G.LINEUP_GESTURES)
+        assert {w >> 9 & 7 for w in rest if w} == {row}
+        assert all(frame_words(rom, frames[g + p]) == rest[:6] for g in G.LINEUP_GESTURES)
         assert any(tile(data, rest[0] & 0x1FF)) and tile(data, rest[0] & 0x1FF) != tile(data, frame_words(rom, frames[G.LINEUP_REST + (p + 1) % 5])[0] & 0x1FF)
     body = frame_words(orig, G.scene_frames(orig, table)[G.LINEUP_GESTURES[0]])[2]
     assert not any(tile(data, body)) and frame_words(rom, frames[0]) == frame_words(orig, frames[0])   # gestures blanked, rest kept
     other = G.FAMILIES[1][0]
     assert K.unpack(rom, other)[0] == K.unpack(orig, other)[0]                                         # family 2 untouched
+
+
+def test_a_tall_line_up_person_stops_above_the_desk(tmp_path):
+    rom = families_rom(); orig = bytes(rom)
+    G.patch_families(rom, orig, [portraits(tmp_path, FIVE)])
+    frames = G.scene_frames(rom, G.FAMILIES[0][1])
+    words = frame_words(rom, frames[G.LINEUP_REST + 1])
+    assert len(words) == 8 and all(words[:6]) and words[6:] == [0, 0]
+    hidden = frame_words(orig, G.scene_frames(orig, G.FAMILIES[0][1])[G.LINEUP_REST + 1])[6:]
+    data = K.unpack(rom, G.FAMILIES[0][0])[0]
+    assert all(not any(tile(data, c)) for c in hidden)                                   # its hidden tiles freed
+
+
+def test_a_line_up_person_of_another_width_is_refused(tmp_path):
+    rom = families_rom(); orig = bytes(rom)
+    table = G.FAMILIES[0][1]; off = G.scene_frames(rom, table)[G.LINEUP_REST][0]
+    at = table + 4 * G.LINEUP_REST; ptr, flags = struct.unpack_from("<HH", rom, at)
+    struct.pack_into("<HH", rom, at, ptr, flags & ~0x1F | 2)                             # three sprites wide
+    with pytest.raises(AssertionError, match="family 1: unexpected line-up width"):
+        G.patch_families(rom, orig, [portraits(tmp_path, FIVE)])
+
+
+def test_a_portrait_used_twice_counts_twice_in_the_heaviest(tmp_path, monkeypatch):
+    rom = families_rom(); orig = bytes(rom); seen = {}
+    real = G.repack
+    def spy(rom, orig, block, data, what, drawn):
+        if "face-off" not in what: seen.update(drawn)
+        real(rom, orig, block, data, what, drawn)
+    monkeypatch.setattr(G, "repack", spy)
+    paths = portraits(tmp_path, FIVE); paths[1] = paths[0]
+    G.patch_families(rom, orig, [paths])
+    assert len(seen[paths[0]]) == 12 and len(set(seen[paths[0]])) == 12
 
 
 def test_the_bodies_drawn_in_the_background_behind_a_theme_family_are_cleared(tmp_path):
@@ -685,14 +717,24 @@ def test_each_scene_shows_one_member_of_each_theme_family(tmp_path):
         assert pal[px] == (b >> 3) << 10 | (g >> 3) << 5 | r >> 3                                      # member 4 - n
 
 
-def test_portraits_too_detailed_for_the_space_are_refused(tmp_path):
+def test_portraits_too_detailed_for_the_space_are_refused_naming_the_heaviest(tmp_path):
     rom = families_rom(noise=False); orig = bytes(rom)
-    noisy = []
-    for i in range(5):
-        noisy.append(str(tmp_path / ("n%d.png" % i)))
-        G.write_png(noisy[-1], 32, 64, [((x * 37 + i) % 256, (x * 91) % 256, (x * 13) % 256, 255) for x in range(32 * 64)])
-    with pytest.raises(AssertionError, match="family 1: portraits too detailed"):
+    noisy = portraits(tmp_path, FIVE)
+    noisy[3] = str(tmp_path / "busy.png")
+    G.write_png(noisy[3], 32, 64, [((x * 37) % 256, (x * 91) % 256, (x * 13) % 256, 255) for x in range(32 * 64)])
+    with pytest.raises(AssertionError, match="family 1: portraits too detailed .*the heaviest is busy.png"):
         G.patch_families(rom, orig, [noisy])
+
+
+def test_a_face_off_scene_that_overflows_names_its_portrait(tmp_path, monkeypatch):
+    rom = families_rom(); orig = bytes(rom)
+    real = G.repack
+    def tight(rom, orig, block, data, what, drawn):
+        if "face-off" in what: raise AssertionError(what + ": " + ",".join(os.path.basename(f) for f in drawn))
+        real(rom, orig, block, data, what, drawn)
+    monkeypatch.setattr(G, "repack", tight)
+    with pytest.raises(AssertionError, match=r"family 1, face-off scene .*: p4.png$"):
+        G.patch_families(rom, orig, [portraits(tmp_path, FIVE)])
 
 
 def test_a_face_off_pose_of_another_width_is_refused(tmp_path):

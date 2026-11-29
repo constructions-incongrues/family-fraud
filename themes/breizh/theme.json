@@ -9,9 +9,21 @@
  },
  "logo": "logo.txt",
  "sign": "sign.txt",
- "contestants": [
-  "bigoudene.png",
-  "chapeau-rond.png"
+ "families": [
+  [
+   "familles/chanteurs-1.png",
+   "familles/chanteurs-2.png",
+   "familles/chanteurs-3.png",
+   "familles/chanteurs-4.png",
+   "familles/chanteurs-5.png"
+  ],
+  [
+   "familles/coiffes-1.png",
+   "familles/coiffes-2.png",
+   "familles/coiffes-3.png",
+   "familles/coiffes-4.png",
+   "familles/coiffes-5.png"
+  ]
  ],
  "music": {
   "13": "tri-martolod.mid",
@@ -44,23 +56,71 @@
    "source": "lettrage dessiné pour Family Breizh",
    "made": "agent"
   },
-  "bigoudene.png": {
-   "author": "Claude",
-   "licence": "CC-BY-SA-4.0",
-   "source": "bigoudène en pixel art, dessinée pour Family Breizh",
-   "made": "agent"
-  },
-  "chapeau-rond.png": {
-   "author": "Claude",
-   "licence": "CC-BY-SA-4.0",
-   "source": "homme au chapeau rond en pixel art, dessiné pour Family Breizh",
-   "made": "agent"
-  },
   "tri-martolod.mid": {
    "author": "Marc Lemonnier (Rêve éveillé)",
    "licence": "non précisée par l'auteur",
    "source": "https://www.reveeveille.net/musiquesapartager/detail_morceau.aspx?idmorceau=283 ; Tri Martolod, air traditionnel breton du domaine public, arrangement à 2 voix en la mineur",
    "made": "personne"
+  },
+  "familles/chanteurs-1.png": {
+   "author": "Claude, d'après une photographie de l'Agence Rol (1927, domaine public)",
+   "licence": "CC-BY-SA-4.0",
+   "source": "pixel art tiré de « 14-8-27, fêtes de Riec-sur-Bélon, chanteurs et chanteuses bretonnes » (Gallica btv1b53186648j, Wikimedia Commons)",
+   "made": "agent"
+  },
+  "familles/chanteurs-2.png": {
+   "author": "Claude, d'après une photographie de l'Agence Rol (1927, domaine public)",
+   "licence": "CC-BY-SA-4.0",
+   "source": "pixel art tiré de « 14-8-27, fêtes de Riec-sur-Bélon, chanteurs et chanteuses bretonnes » (Gallica btv1b53186648j, Wikimedia Commons)",
+   "made": "agent"
+  },
+  "familles/chanteurs-3.png": {
+   "author": "Claude, d'après une photographie de l'Agence Rol (1927, domaine public)",
+   "licence": "CC-BY-SA-4.0",
+   "source": "pixel art tiré de « 14-8-27, fêtes de Riec-sur-Bélon, chanteurs et chanteuses bretonnes » (Gallica btv1b53186648j, Wikimedia Commons)",
+   "made": "agent"
+  },
+  "familles/chanteurs-4.png": {
+   "author": "Claude, d'après une photographie de l'Agence Rol (1927, domaine public)",
+   "licence": "CC-BY-SA-4.0",
+   "source": "pixel art tiré de « 14-8-27, fêtes de Riec-sur-Bélon, chanteurs et chanteuses bretonnes » (Gallica btv1b53186648j, Wikimedia Commons)",
+   "made": "agent"
+  },
+  "familles/chanteurs-5.png": {
+   "author": "Claude, d'après une photographie de l'Agence Rol (1927, domaine public)",
+   "licence": "CC-BY-SA-4.0",
+   "source": "pixel art tiré de « 14-8-27, fêtes de Riec-sur-Bélon, chanteurs et chanteuses bretonnes » (Gallica btv1b53186648j, Wikimedia Commons)",
+   "made": "agent"
+  },
+  "familles/coiffes-1.png": {
+   "author": "Claude, d'après une photographie de l'Agence Rol (1927, domaine public)",
+   "licence": "CC-BY-SA-4.0",
+   "source": "pixel art tiré de « 14-8-27, fêtes de Riec-sur-Bélon, concours de costumes bretons » (Gallica btv1b531866456, Wikimedia Commons)",
+   "made": "agent"
+  },
+  "familles/coiffes-2.png": {
+   "author": "Claude, d'après une photographie de l'Agence Rol (1927, domaine public)",
+   "licence": "CC-BY-SA-4.0",
+   "source": "pixel art tiré de « 14-8-27, fêtes de Riec-sur-Bélon, concours de costumes bretons » (Gallica btv1b531866456, Wikimedia Commons)",
+   "made": "agent"
+  },
+  "familles/coiffes-3.png": {
+   "author": "Claude, d'après une photographie de l'Agence Rol (1927, domaine public)",
+   "licence": "CC-BY-SA-4.0",
+   "source": "pixel art tiré de « 14-8-27, fêtes de Riec-sur-Bélon, concours de costumes bretons » (Gallica btv1b531866456, Wikimedia Commons)",
+   "made": "agent"
+  },
+  "familles/coiffes-4.png": {
+   "author": "Claude, d'après une photographie de l'Agence Rol (1927, domaine public)",
+   "licence": "CC-BY-SA-4.0",
+   "source": "pixel art tiré de « 14-8-27, fêtes de Riec-sur-Bélon, concours de costumes bretons » (Gallica btv1b531866456, Wikimedia Commons)",
+   "made": "agent"
+  },
+  "familles/coiffes-5.png": {
+   "author": "Claude, d'après une photographie de l'Agence Rol (1927, domaine public)",
+   "licence": "CC-BY-SA-4.0",
+   "source": "pixel art tiré de « 14-8-27, fêtes de Riec-sur-Bélon, concours de costumes bretons » (Gallica btv1b531866456, Wikimedia Commons)",
+   "made": "agent"
   }
  }
 }
