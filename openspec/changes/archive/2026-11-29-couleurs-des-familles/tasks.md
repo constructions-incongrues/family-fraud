@@ -16,7 +16,9 @@
 
 ## 3. Programme ajouté au jeu (peau et cheveux)
 
-- [ ] 3.0 Mini-assembleur (ADR-0003) : tests d'abord (encodage de chaque instruction et mode d'adressage utilisés, étiquettes, branches hors de portée refusées, instruction inconnue refusée) ; réécrire le code des options en mnémoniques et vérifier qu'il donne les mêmes octets ; comparer une fois, en local, avec la sortie d'asar
+- [x] 3.0 Mini-assembleur (ADR-0003) : tests d'abord (encodage de chaque instruction et mode d'adressage utilisés, étiquettes, branches hors de portée refusées, instruction inconnue refusée) ; réécrire le code des options en mnémoniques et vérifier qu'il donne les mêmes octets ; comparer une fois, en local, avec la sortie d'asar
+
+  Comparé le 2026-11-29 avec asar 1.91 : mêmes octets pour le code des options (29) et celui des couleurs (212).
 
 - [x] 3.1 Tests : octets du programme, emplacement dans la place libre sans chevaucher le code des options, refus si l'appel à détourner n'est pas `20 D7 93`
 - [x] 3.2 Ajouter `family_colours` à `Settings` (valeurs : `name`) et le refuser autrement
