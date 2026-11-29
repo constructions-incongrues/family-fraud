@@ -1,0 +1,17 @@
+{
+ "$schema": "../../bank.schema.json",
+ "language": "fr",
+ "title": "Essai de relecture",
+ "authors": ["Claude"],
+ "source": "inventé",
+ "main": [
+  {
+   "q": "CITEZ LA CAPITALE DE L'ITALIE",
+   "answers": [["ROME", 100]]
+  },
+  {
+   "q": "CITEZ UNE CORVÉE DU DIMANCHE",
+   "answers": [["REPASSER LES CHEMISES", 45], ["VAISSELLE", 30], ["COURSES", 15], ["MENAGE", 10]]
+  }
+ ]
+}
