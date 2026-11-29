@@ -629,7 +629,7 @@ def patch_contestants(rom, paths):
         assert len(new) <= end - block, 'pictures too detailed for scene %05x (%d > %d bytes)' % (block, len(new), end - block)
         rom[block:block+len(new)] = new
 
-# ---------------------------------------------------------------- theme families (ADR-0007, arc42 section 8)
+# ---------------------------------------------------------------- theme families (ADR-0008, arc42 section 8)
 # Select position -> (line-up block, its pose table, person k in every scene block, sprite colour row). The theme's
 # family keeps one row on every screen; rows 2 and 6 are free there, so families 0 and 2 leave row 0, which they shared.
 FAMILIES = ((0x3A710, 0x6BEBA, 0, 2), (0x13B00, 0x6C0B0, 2, 4), (0x1CFC0, 0x6C292, 1, 6), (0x5D78B, 0x6C484, 3, 5))
