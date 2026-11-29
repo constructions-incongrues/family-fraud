@@ -16,7 +16,7 @@
 ## 3. Revue bloquante
 
 - [x] 3.1 Ajouter `required_review_thread_resolution: true` à la règle `pull_request` du ruleset de `main` (identifiant 28300155), après accord du mainteneur
-- [ ] 3.2 Essai : une pull request de banque avec une question de quiz et une réponse de 14 lettres ; vérifier les deux commentaires de ligne, la fusion bloquée, puis débloquée une fois les fils résolus
+- [x] 3.2 Essai : une pull request de banque avec une question de quiz et une réponse de 14 lettres ; vérifier les deux commentaires de ligne, la fusion bloquée, puis débloquée une fois les fils résolus
 
 ## 4. Essai d'écriture
 
