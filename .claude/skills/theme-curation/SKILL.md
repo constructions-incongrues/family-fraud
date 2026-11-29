@@ -43,11 +43,14 @@ Il faut la ROM et l'émulateur ares. Sans eux, dis-le et arrête-toi.
    | Fichier | Moment |
    |---|---|
    | `noms-1.bs` | écran des noms, famille 1, contre l'ordinateur |
-   | `face-a-face.bs` | face-à-face, avant le buzz |
-   | `plateau.bs` | une famille au plateau |
-   | `fast-money.bs` | début du Fast Money |
+   | `face-a-face.bs` | face-à-face contre l'ordinateur ; le plateau suit quand une famille gagne la main |
+   | `fast-money.bs` | Fast Money, famille 1 |
    | `deux-noms-2.bs` | écran des noms de la famille 2, partie à deux |
    | `deux-face-a-face.bs` | face-à-face, partie à deux |
+   | `deux-plateau.bs` | famille 2 au plateau (choix jouer ou passer), partie à deux |
+   | `deux-fast-money.bs` | Fast Money de la famille 2, partie à deux |
+
+   Si une sauvegarde manque, prends-la en jouant (**Tools → Save State**) et range-la là ; `ffstate.py` dit ce qu'elle contient (`uv run --locked python -c "import sys; sys.path.insert(0,'generator'); import ffstate as T; print(T.read(open('rom/states/x.bs','rb').read()))"`).
 
    Copie celle du moment voulu à côté de la ROM fabriquée, sous le nom d'un emplacement d'ares (`build/<nom>.bs1` … `.bs9`), puis charge-la par le menu **Tools → Load State**.
 3. **Sauter d'un écran à l'autre** au lieu de jouer : `uv run --locked generator/ffstate.py edit ENTRÉE SORTIE score1=310 time=99 control=2` (scores, secondes pour répondre, famille qui a la main). Le jeu se gagne au bout d'un nombre fixe de manches, pas à 300 points.
