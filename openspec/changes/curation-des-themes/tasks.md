@@ -7,7 +7,7 @@
 
 ## 2. Crédits et budgets
 
-- [ ] 2.1 Tests d'abord : fichier sans crédit, crédit orphelin, `made: "modèle"` sans modèle, noms de familles à 52 lettres, MIDI illisible, sons trop longs
+- [ ] 2.1 Tests d'abord : fichier sans crédit accepté, crédit orphelin refusé, `made: "modèle"` sans modèle, noms de familles à 52 lettres, MIDI illisible, sons trop longs
 - [ ] 2.2 Clé `credits` dans le modèle `Theme` et vérifications dans `read_theme` ; régénérer `theme.schema.json`
 - [ ] 2.3 Budgets : 49 lettres de noms, MIDI lisible, taille BRR des sons comparée à la place des échantillons
 - [ ] 2.4 Créditer les fichiers de `themes/fraud`, dont `studio.png` en `jeu d'origine`

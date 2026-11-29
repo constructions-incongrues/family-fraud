@@ -1,14 +1,14 @@
 ---
 adr: ADR-0006
 slug: theme-licence-credits-and-review
-title: Themes are credited file by file, licensed CC BY-SA, and reviewed like banks
+title: Themes may credit their files, are licensed CC BY-SA, and are reviewed like banks
 status: proposed
 date: 2026-11-29
 authors: [Tristan Rivoallan]
 supersedes: []
 ---
 
-# Themes are credited file by file, licensed CC BY-SA, and reviewed like banks
+# Themes may credit their files, are licensed CC BY-SA, and are reviewed like banks
 
 ## Status
 
@@ -24,7 +24,7 @@ Themes by people outside the collective will live in their own repositories, lis
 
 ## Decision
 
-1. **Every file a theme names is credited** in a `credits` key of `theme.json`: author, licence, source, and how it was made (`personne`, `photo`, `agent`, `modèle`, `domaine public`, `jeu d'origine`). A model-made file names its model. `check` refuses a named file without a credit, and a credit for no file.
+1. **A theme may credit the files it names** in an optional `credits` key of `theme.json`: author, licence, source, and how it was made (`personne`, `photo`, `agent`, `modèle`, `domaine public`, `jeu d'origine`). A model-made file names its model. `check` checks the form of the credits given and refuses a credit for no file; it requires none. Review judges the rights of every file, credited or not.
 2. **Licences:** `theme.json` and a theme's texts are under CC BY-SA 4.0, like the banks; each file is under the licence its credit states.
 3. **Material from the original game** is allowed only as a declared exception (`made: "jeu d'origine"`), which the review judges.
 4. **Review:** proposed themes, and additions to the README's table of outside themes, are reviewed against numbered criteria in `themes/GUIDE.md`, by the same mechanism as banks (ADR-0005): line comments citing a criterion, resolved threads required, no approval by the agent.
@@ -34,13 +34,13 @@ Themes by people outside the collective will live in their own repositories, lis
 
 ### Positive
 
-- Anyone downloading a theme knows who made each file, how, and under which terms.
+- A theme can tell anyone downloading it who made each file, how, and under which terms, in a form the machine checks.
 - The reference edition's exception becomes visible instead of tacit.
 - One review mechanism for banks and themes.
 
 ### Negative
 
-- Themes that name files without credits stop passing `check`: a breaking change for theme authors.
+- An uncredited file says nothing about its origin; only review asks.
 - Credits record a claim, not a fact; a false credit is caught only by review.
 
 ### Neutral
@@ -48,6 +48,10 @@ Themes by people outside the collective will live in their own repositories, lis
 - No rule is made about photos of private persons; each author answers for their theme.
 
 ## Alternatives Considered
+
+### Mandatory credits
+
+Rejected by the maintainer: a personal theme should not have to document every file, and existing themes would break.
 
 ### A free-form CREDITS.md
 

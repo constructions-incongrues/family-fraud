@@ -21,7 +21,7 @@
 
 ## Repository-Level ADRs Created
 
-- docs/adr/ADR-0006-theme-licence-credits-and-review.md - per-file credits checked by check, CC BY-SA for theme.json and texts, original-game material only as declared exception, review like banks, outside themes listed at a pinned commit
+- docs/adr/ADR-0006-theme-licence-credits-and-review.md - optional per-file credits, their form checked by check, CC BY-SA for theme.json and texts, original-game material only as declared exception, review like banks, outside themes listed at a pinned commit
 
 ## Notes
 

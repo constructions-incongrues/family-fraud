@@ -12,7 +12,7 @@ Séance du 2026-11-29 (ticket #61) : aperçu d'abord ; crédits vérifiés ; th�
 
 **Goals:**
 - Qu'un contributeur sans le jeu voie l'essentiel de ce que le jeu fera de ses images.
-- Que chaque fichier d'un thème dise qui l'a fait, comment, et sous quelle licence, vérifié par la machine.
+- Que chaque fichier d'un thème puisse dire qui l'a fait, comment, et sous quelle licence, sous une forme vérifiée par la machine.
 - Que l'agent aide à créer un thème entier, sous le contrôle de la personne, et à l'essayer en jeu sans des heures de manipulation.
 
 **Non-Goals:**
@@ -27,7 +27,7 @@ Séance du 2026-11-29 (ticket #61) : aperçu d'abord ; crédits vérifiés ; th�
 
 **2. Avec la ROM, l'aperçu ne publie rien du jeu.** Les images tirées de la ROM ne sont écrites que dans `OUT_DIR`, refusé s'il est suivi par git. *Pourquoi* : la règle du dépôt, ne rien distribuer du jeu, vaut pour les sorties d'outil.
 
-**3. `credits` est une clé du modèle `Theme`, vérifiée par `check`.** Un dictionnaire chemin → `{author, licence, source, made}`, `made` dans une liste fermée ; `check` exige une entrée par fichier nommé et aucune entrée orpheline. Le schéma JSON est régénéré depuis le modèle (ADR-0005 engineering). *Écarté* : un `CREDITS.md` libre, que la machine ne vérifie pas.
+**3. `credits` est une clé facultative du modèle `Theme`.** Un dictionnaire chemin → `{author, licence, source, made}`, `made` dans une liste fermée ; `check` vérifie la forme des entrées données et refuse une entrée orpheline, mais n'en exige aucune. La relecture (T2) juge les droits d'un fichier, crédité ou non, et peut demander un crédit. Le schéma JSON est régénéré depuis le modèle (ADR-0005 engineering). *Écarté* : des crédits obligatoires (choix du mainteneur : un thème personnel n'a pas à tout documenter) ; un `CREDITS.md` libre, que la machine ne vérifie pas.
 
 **4. Budgets mesurables sans la ROM.** Noms de familles : somme des longueurs au plus 49. MIDI : lisible par `midi_voices`. Sons : la taille BRR se calcule depuis le nombre d'échantillons du WAV (9 octets pour 16 échantillons) ; la somme est comparée à la place des échantillons, constante du générateur. *Pourquoi* : ces limites ne dépendent pas du contenu de la ROM, seulement de sa disposition, déjà dans le code.
 
@@ -43,7 +43,7 @@ Séance du 2026-11-29 (ticket #61) : aperçu d'abord ; crédits vérifiés ; th�
 
 ## Risks / Trade-offs
 
-- [Le passage aux crédits obligatoires casse un thème existant hors du dépôt] → seuls les thèmes qui nomment des fichiers sont touchés ; le message de `check` nomme chaque fichier à créditer ; la note de version le dit.
+- [Un fichier sans crédit dans un thème proposé] → la relecture (T2) demande d'où il vient ; un thème personnel, jamais proposé, n'a rien à déclarer.
 - [Un crédit peut mentir] → T2 le juge à la relecture ; la machine ne vérifie que sa présence et sa forme.
 - [Des photos de proches publiées sans leur accord] → pas de règle, par choix ; consigné dans les risques d'arc42.
 - [Les sauvegardes de référence vieillissent avec la ROM fabriquée] → elles décrivent l'état de la mémoire, qui ne dépend pas du thème ; on les recrée si une adresse change.
@@ -52,7 +52,7 @@ Séance du 2026-11-29 (ticket #61) : aperçu d'abord ; crédits vérifiés ; th�
 ## Migration Plan
 
 1. Aperçu (sans puis avec la ROM).
-2. Crédits et budgets dans `check` ; crédits du thème Fraud dans la même pull request.
+2. Crédits facultatifs et budgets dans `check` ; crédits du thème Fraud.
 3. Guide, licence, tableau des thèmes extérieurs, README.
 4. Skill et kit d'essai ; essai sur le thème Fraud.
 

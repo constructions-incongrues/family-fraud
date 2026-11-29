@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
-### Requirement: Crédits de chaque fichier
-Un thème SHALL pouvoir porter une clé `credits` qui associe à chaque fichier qu'il nomme (images, planches, décors, sons, MIDI) : `author`, `licence` (identifiant SPDX ou texte court), `source` (adresse ou description) et `made` parmi `personne`, `photo`, `agent`, `modèle`, `domaine public`, `jeu d'origine`. Quand `made` vaut `modèle`, `source` SHALL nommer le modèle. `check` SHALL refuser un thème qui nomme un fichier sans entrée de crédit, et une entrée qui ne correspond à aucun fichier nommé.
+### Requirement: Crédits facultatifs des fichiers
+Un thème SHALL pouvoir porter une clé `credits`, facultative, qui associe à un fichier qu'il nomme (images, planches, décors, sons, MIDI) : `author`, `licence` (identifiant SPDX ou texte court), `source` (adresse ou description) et `made` parmi `personne`, `photo`, `agent`, `modèle`, `domaine public`, `jeu d'origine`. Quand `made` vaut `modèle`, `source` SHALL nommer le modèle. `check` SHALL accepter un fichier sans crédit, et refuser une entrée de crédit mal formée ou qui ne correspond à aucun fichier nommé.
 
-#### Scenario: Fichier sans crédit refusé
+#### Scenario: Fichier sans crédit accepté
 - **WHEN** un thème nomme `logo.png` sans entrée `credits` pour ce fichier
-- **THEN** `check` refuse le thème et nomme le fichier
+- **THEN** `check` accepte le thème
+
+#### Scenario: Crédit orphelin refusé
+- **WHEN** une entrée de `credits` nomme `ancien.png`, que le thème ne nomme pas
+- **THEN** `check` refuse le thème et nomme l'entrée
 
 #### Scenario: Exception déclarée
 - **WHEN** le thème Fraud crédite `screens/studio.png` avec `made: "jeu d'origine"`
