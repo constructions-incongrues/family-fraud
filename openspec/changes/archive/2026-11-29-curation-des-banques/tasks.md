@@ -20,7 +20,7 @@
 
 ## 4. Essai d'écriture
 
-- [ ] 4.1 Écrire 30 questions pour `banks/fr/family-fraud.json` avec la skill ; noter combien l'auteur en garde et quels critères ont posé problème ; ajuster les seuils de C2 et C4 dans le guide si besoin
+- [x] 4.1 Écrire 30 questions pour `banks/fr/family-fraud.json` avec la skill ; noter combien l'auteur en garde et quels critères ont posé problème ; ajuster les seuils de C2 et C4 dans le guide si besoin
 
 ## 5. Documentation
 

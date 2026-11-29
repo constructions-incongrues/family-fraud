@@ -57,7 +57,15 @@ Ce qui a été tranché pendant la séance du 2026-11-29 (ticket #57) : l'agent 
 
 Retour arrière : désactiver la règle du ruleset ; retirer la skill ; la licence, elle, ne se retire pas pour ce qui a déjà été publié.
 
-## Open Questions
+## Essai d'écriture (2026-11-29)
 
-- Les seuils de C2 (10 lettres) et C4 (60 points) seront-ils les bons ? À revoir après l'essai des 30 questions.
+30 questions proposées en trois lots, 26 gardées, une corrigée. Ce qu'il a appris :
+
+- **Les points** : l'auteur a demandé à l'agent de les proposer et les a validés ; la skill le permet désormais, sans jamais écrire un point non validé.
+- **La validation** se fait mieux question par question (garder, écarter, corriger) que sur un tableau entier.
+- **C5** écarte avant proposition environ un brouillon sur trois : beaucoup de questions évidentes existent déjà dans le jeu d'origine.
+- **C2 et C4** n'ont rien bloqué : les seuils (10 lettres, 60 points) restent.
+- **Une correction de contenu** (`BELLE MERE` seule) a donné le critère C7, en conseil.
+
+## Open Questions
 - Faut-il garder le blocage par fils pour toutes les pull requests, ou le réserver aux banques par une étiquette ? À revoir à la première gêne.
