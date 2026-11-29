@@ -1,6 +1,6 @@
 ---
 name: bank-curation
-description: Écrire, relire ou accueillir une banque de questions de Family Fraud (banks/<langue>/*.json). À utiliser quand on veut rédiger des questions pour une banque, relire une banque sur ses critères de jouabilité, ou relire une pull request qui touche banks/ par son numéro.
+description: "Family Fraud : écrire, relire ou accueillir une banque de questions (banks/<langue>/*.json). À utiliser quand on veut rédiger des questions pour une banque, relire une banque sur ses critères de jouabilité, ou relire une pull request qui touche banks/ par son numéro."
 allowed-tools:
   - Read
   - Glob
