@@ -3,7 +3,8 @@
  "language": "fr",
  "title": "Family Fraud",
  "authors": [
-  "Tristan Rivoallan"
+  "Tristan Rivoallan",
+  "Claude"
  ],
  "source": "inventé",
  "main": [
@@ -92,94 +93,470 @@
    ]
   },
   {
-   "q": "CITEZ UNE COULEUR DU DRAPEAU FRANÇAIS",
+   "q": "CITEZ UNE EXCUSE POUR NE PAS RAPPELER QUELQU'UN",
    "answers": [
     [
-     "BLANC",
-     25
+     "BATTERIE",
+     30
     ],
     [
-     "BLEU",
-     40
+     "RESEAU",
+     22
     ],
     [
-     "ROUGE",
-     35
-    ]
-   ]
-  }
- ],
- "fast_money": [
-  {
-   "q": "CITEZ UN JOUR DE LA SEMAINE",
-   "answers": [
-    [
-     "LUNDI",
-     25
-    ],
-    [
-     "VENDREDI",
-     20
-    ],
-    [
-     "DIMANCHE",
+     "TRAVAIL/BOULOT",
      18
     ],
     [
-     "SAMEDI",
+     "OUBLI/OUBLIE",
      15
+    ],
+    [
+     "SOMMEIL/DORMAIS",
+     9
+    ],
+    [
+     "MALADE",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QUI FAIT DU BRUIT LA NUIT",
+   "answers": [
+    [
+     "VOISIN/VOISINS",
+     35
+    ],
+    [
+     "CHAT/CHATS",
+     20
+    ],
+    [
+     "RONFLEMENT/RONFLER",
+     18
+    ],
+    [
+     "MOTO/SCOOTER",
+     12
+    ],
+    [
+     "FRIGO",
+     9
+    ],
+    [
+     "CHAUDIERE",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN ENDROIT OÙ ON PERD SES CLÉS",
+   "answers": [
+    [
+     "CANAPE",
+     32
+    ],
+    [
+     "POCHE",
+     22
+    ],
+    [
+     "SAC",
+     18
+    ],
+    [
+     "VOITURE",
+     13
+    ],
+    [
+     "PORTE",
+     9
+    ],
+    [
+     "BUREAU",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE RAISON DE FRAUDER LE MÉTRO",
+   "answers": [
+    [
+     "CHER/PRIX",
+     38
+    ],
+    [
+     "TICKET/PAS DE TICKET",
+     24
+    ],
+    [
+     "RETARD/PRESSE",
+     16
+    ],
+    [
+     "HABITUDE",
+     10
+    ],
+    [
+     "GREVE",
+     7
+    ],
+    [
+     "DEFI",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON FAIT SEMBLANT D'AIMER",
+   "answers": [
+    [
+     "CADEAU/CADEAUX",
+     36
+    ],
+    [
+     "CUISINE/REPAS",
+     24
+    ],
+    [
+     "BELLE MERE/BEAU PERE",
+     15
+    ],
+    [
+     "TRAVAIL/BOULOT",
+     11
+    ],
+    [
+     "SPORT",
+     8
+    ],
+    [
+     "FILM",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ CE QU'ON RÉPOND QUAND ON N'A PAS ÉCOUTÉ",
+   "answers": [
+    [
+     "QUOI",
+     40
+    ],
+    [
+     "HEIN",
+     22
+    ],
+    [
+     "OUI",
+     18
+    ],
+    [
+     "PARDON",
+     10
+    ],
+    [
+     "OK/DACCORD",
+     6
+    ],
+    [
+     "CARREMENT",
+     4
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON RANGE AU FOND D'UN PLACARD",
+   "answers": [
+    [
+     "VALISE/VALISES",
+     26
+    ],
+    [
+     "CADEAU/CADEAUX",
+     20
+    ],
+    [
+     "VETEMENTS/HABITS",
+     18
+    ],
+    [
+     "JOUETS",
+     12
+    ],
+    [
+     "ASPIRATEUR",
+     10
+    ],
+    [
+     "DECO/DECORATIONS",
+     8
+    ],
+    [
+     "ALBUM/PHOTOS",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE RAISON DE QUITTER UNE SOIRÉE TÔT",
+   "answers": [
+    [
+     "FATIGUE",
+     30
+    ],
+    [
+     "TRAVAIL/BOULOT",
+     22
+    ],
+    [
+     "ENFANTS",
+     16
+    ],
+    [
+     "ENNUI",
+     12
+    ],
+    [
+     "TRAIN/METRO",
+     10
+    ],
+    [
+     "MALADE",
+     6
+    ],
+    [
+     "EX",
+     4
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON FAIT EN CACHETTE",
+   "answers": [
+    [
+     "FUMER",
+     28
+    ],
+    [
+     "MANGER/GRIGNOTER",
+     22
+    ],
+    [
+     "BOIRE",
+     14
+    ],
+    [
+     "PLEURER",
+     12
+    ],
+    [
+     "TELEPHONE",
+     10
+    ],
+    [
+     "DANSER",
+     8
+    ],
+    [
+     "CHANTER",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON GONFLE",
+   "answers": [
+    [
+     "BALLON/BALLONS",
+     34
+    ],
+    [
+     "PNEU/PNEUS",
+     22
+    ],
+    [
+     "MATELAS",
+     16
+    ],
+    [
+     "BOUEE",
+     12
+    ],
+    [
+     "CV",
+     10
+    ],
+    [
+     "PRIX/CHIFFRES",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN MOT QUI REMPLACE UN GROS MOT",
+   "answers": [
+    [
+     "ZUT",
+     30
+    ],
+    [
+     "MINCE",
+     25
+    ],
+    [
+     "PUNAISE",
+     15
+    ],
+    [
+     "FLUTE",
+     12
     ],
     [
      "MERCREDI",
      10
     ],
     [
-     "MARDI",
-     7
-    ],
-    [
-     "JEUDI",
-     5
+     "PUREE",
+     8
     ]
    ]
   },
   {
-   "q": "CITEZ UN INSTRUMENT DE MUSIQUE",
+   "q": "CITEZ UNE CHOSE QU'ON COPIE",
    "answers": [
     [
-     "GUITARE",
-     30
+     "DEVOIRS",
+     32
     ],
     [
-     "PIANO",
-     25
+     "CLE/CLES",
+     18
     ],
     [
-     "VIOLON",
-     13
+     "VOISIN",
+     15
     ],
     [
-     "BATTERIE",
+     "RECETTE",
+     12
+    ],
+    [
+     "DOCUMENT/PAPIERS",
      10
     ],
     [
-     "FLUTE",
-     8
+     "CD/DVD",
+     7
     ],
     [
-     "TROMPETTE",
+     "CODE",
      6
-    ],
-    [
-     "ACCORDEON",
-     5
-    ],
-    [
-     "SAXOPHONE/SAXO",
-     3
     ]
    ]
   },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON GARDE AU CONGÉLATEUR",
+   "answers": [
+    [
+     "GLACE/GLACES",
+     32
+    ],
+    [
+     "PIZZA",
+     20
+    ],
+    [
+     "GLACONS",
+     16
+    ],
+    [
+     "FRITES",
+     12
+    ],
+    [
+     "LEGUMES",
+     10
+    ],
+    [
+     "POISSON",
+     6
+    ],
+    [
+     "PAIN",
+     4
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN PRÉTEXTE POUR NE PAS ALLER À UN MARIAGE",
+   "answers": [
+    [
+     "MALADE",
+     30
+    ],
+    [
+     "TRAVAIL/BOULOT",
+     24
+    ],
+    [
+     "ARGENT",
+     15
+    ],
+    [
+     "LOIN/TROP LOIN",
+     12
+    ],
+    [
+     "ENFANTS",
+     9
+    ],
+    [
+     "EX",
+     6
+    ],
+    [
+     "AGENDA",
+     4
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON RECYCLE",
+   "answers": [
+    [
+     "BOUTEILLE/BOUTEILLES",
+     30
+    ],
+    [
+     "PAPIER/JOURNAUX",
+     22
+    ],
+    [
+     "CARTON/CARTONS",
+     18
+    ],
+    [
+     "CANETTE/CANETTES",
+     12
+    ],
+    [
+     "PLASTIQUE",
+     10
+    ],
+    [
+     "VERRE",
+     5
+    ],
+    [
+     "PILES",
+     3
+    ]
+   ]
+  }
+ ],
+ "fast_money": [
   {
    "q": "CITEZ UN MOYEN DE TRANSPORT",
    "answers": [
@@ -214,31 +591,369 @@
    ]
   },
   {
-   "q": "CITEZ UNE BOISSON CHAUDE",
+   "q": "CITEZ UNE CHOSE QU'ON MET SUR UNE CRÊPE",
    "answers": [
     [
-     "CAFE",
-     45
+     "SUCRE",
+     30
     ],
     [
-     "THE",
-     25
+     "NUTELLA/CHOCOLAT",
+     28
     ],
     [
-     "CHOCOLAT/CHOCOLAT CHAUD",
-     12
+     "CONFITURE/CONFITURES",
+     15
     ],
     [
-     "TISANE/INFUSION",
-     10
+     "BEURRE",
+     9
     ],
     [
-     "LAIT/LAIT CHAUD",
+     "MIEL",
+     6
+    ],
+    [
+     "CITRON",
      5
     ],
     [
-     "SOUPE/BOUILLON",
+     "JAMBON",
+     4
+    ],
+    [
+     "FROMAGE",
      3
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON FAIT EN ATTENDANT LE BUS",
+   "answers": [
+    [
+     "TELEPHONE/PORTABLE",
+     35
+    ],
+    [
+     "MUSIQUE",
+     18
+    ],
+    [
+     "LIRE/LIVRE",
+     14
+    ],
+    [
+     "RIEN/ATTENDRE",
+     12
+    ],
+    [
+     "FUMER/CLOPE",
+     9
+    ],
+    [
+     "PARLER",
+     7
+    ],
+    [
+     "MARCHER",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN PRODUIT QU'ON ACHÈTE AU MARCHÉ",
+   "answers": [
+    [
+     "LEGUMES",
+     30
+    ],
+    [
+     "FRUITS",
+     25
+    ],
+    [
+     "FROMAGE",
+     15
+    ],
+    [
+     "POISSON",
+     10
+    ],
+    [
+     "FLEURS",
+     8
+    ],
+    [
+     "PAIN",
+     7
+    ],
+    [
+     "OEUFS",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON TROUVE DANS UNE TROUSSE",
+   "answers": [
+    [
+     "STYLO/STYLOS",
+     32
+    ],
+    [
+     "CRAYON/CRAYONS",
+     22
+    ],
+    [
+     "GOMME",
+     15
+    ],
+    [
+     "REGLE",
+     12
+    ],
+    [
+     "CISEAUX",
+     8
+    ],
+    [
+     "COLLE",
+     6
+    ],
+    [
+     "FEUTRE/FEUTRES",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QU'ON FAIT LE DIMANCHE MATIN",
+   "answers": [
+    [
+     "DORMIR/GRASSE MATINEE",
+     30
+    ],
+    [
+     "PETIT DEJ/PETIT DEJEUNER",
+     20
+    ],
+    [
+     "MARCHE",
+     15
+    ],
+    [
+     "SPORT/FOOTING",
+     12
+    ],
+    [
+     "MESSE",
+     9
+    ],
+    [
+     "MENAGE",
+     8
+    ],
+    [
+     "LIRE",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN ANIMAL DE LA FERME",
+   "answers": [
+    [
+     "VACHE",
+     30
+    ],
+    [
+     "COCHON",
+     22
+    ],
+    [
+     "POULE",
+     18
+    ],
+    [
+     "MOUTON",
+     12
+    ],
+    [
+     "CHEVAL",
+     9
+    ],
+    [
+     "CHEVRE",
+     5
+    ],
+    [
+     "CANARD",
+     4
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN LÉGUME QU'ON MET DANS UNE SOUPE",
+   "answers": [
+    [
+     "CAROTTE/CAROTTES",
+     30
+    ],
+    [
+     "POIREAU/POIREAUX",
+     22
+    ],
+    [
+     "PATATE/POMME DE TERRE",
+     18
+    ],
+    [
+     "OIGNON",
+     10
+    ],
+    [
+     "POTIRON/COURGE",
+     9
+    ],
+    [
+     "NAVET",
+     6
+    ],
+    [
+     "CELERI",
+     5
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE CHOSE QUI SE CASSE FACILEMENT",
+   "answers": [
+    [
+     "VERRE",
+     32
+    ],
+    [
+     "ASSIETTE",
+     18
+    ],
+    [
+     "ECRAN/TELEPHONE",
+     14
+    ],
+    [
+     "OEUF/OEUFS",
+     12
+    ],
+    [
+     "VASE",
+     10
+    ],
+    [
+     "LUNETTES",
+     8
+    ],
+    [
+     "MIROIR",
+     6
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN MÉTIER QU'ON RÊVE DE FAIRE ENFANT",
+   "answers": [
+    [
+     "POMPIER",
+     28
+    ],
+    [
+     "ASTRONAUTE",
+     16
+    ],
+    [
+     "FOOT/FOOTBALLEUR",
+     15
+    ],
+    [
+     "VETO/VETERINAIRE",
+     13
+    ],
+    [
+     "POLICIER/POLICIERE",
+     10
+    ],
+    [
+     "PROF/INSTIT",
+     10
+    ],
+    [
+     "CHANTEUR/CHANTEUSE",
+     8
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UNE GARNITURE DE PIZZA",
+   "answers": [
+    [
+     "FROMAGE/MOZZARELLA",
+     28
+    ],
+    [
+     "JAMBON",
+     20
+    ],
+    [
+     "CHAMPIGNON/CHAMPIGNONS",
+     16
+    ],
+    [
+     "TOMATE",
+     12
+    ],
+    [
+     "CHORIZO",
+     9
+    ],
+    [
+     "OLIVE/OLIVES",
+     8
+    ],
+    [
+     "ANANAS",
+     7
+    ]
+   ]
+  },
+  {
+   "q": "CITEZ UN DESSERT DE GRAND-MÈRE",
+   "answers": [
+    [
+     "TARTE/TARTE AUX POMMES",
+     30
+    ],
+    [
+     "CREPE/CREPES",
+     18
+    ],
+    [
+     "FLAN",
+     14
+    ],
+    [
+     "MOUSSE",
+     12
+    ],
+    [
+     "RIZ AU LAIT",
+     11
+    ],
+    [
+     "GATEAU",
+     9
+    ],
+    [
+     "ILE FLOTTANTE",
+     6
     ]
    ]
   }

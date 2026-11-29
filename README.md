@@ -88,7 +88,11 @@ Pour vérifier une banque sans la ROM :
 uv run --locked generator/familyfraud.py check banks/fr/ma-banque.json
 ```
 
-Pour proposer une banque : ajoutez le fichier dans `banks/<langue>/` et ouvrez une pull request. Le pipeline vérifie chaque banque du dépôt ; une banque fautive bloque la fusion, avec un message qui nomme le fichier et la question.
+Pour proposer une banque, ou modifier une banque existante (elles sont communes) : ajoutez ou changez le fichier dans `banks/<langue>/` et ouvrez une pull request. Le pipeline vérifie chaque banque du dépôt ; une banque fautive bloque la fusion, avec un message qui nomme le fichier et la question. Le mainteneur fait ensuite relire la banque sur les critères de jouabilité du [guide de curation](banks/GUIDE.md) : chaque défaut devient un commentaire sur la ligne en cause, et la pull request se fusionne quand ils sont résolus.
+
+Avec Claude Code, la skill `bank-curation` du dépôt aide à écrire des questions (elle propose questions et réponses, vous donnez les points) et à relire une banque ou une pull request.
+
+Les banques sont publiées sous licence CC BY-SA 4.0 (`banks/LICENSE`), le code sous licence MIT : proposer une banque, c'est accepter de la publier sous cette licence.
 
 ## Les couleurs des familles
 
@@ -152,7 +156,7 @@ Les conventions du dépôt sont décidées dans `docs/adr/engineering/` ; `AGENT
 
 ## Licence
 
-Le code et le thème Family Fraud sont sous licence MIT (voir `LICENSE`), © Constructions Incongrues. Cette licence ne couvre ni le jeu d'origine ni ce qui en est tiré, dont le décor `themes/fraud/screens/studio.png`.
+Le code et le thème Family Fraud sont sous licence MIT (voir `LICENSE`), © Constructions Incongrues. Les banques de questions (`banks/`) sont sous licence CC BY-SA 4.0 (voir `banks/LICENSE`). Cette licence ne couvre ni le jeu d'origine ni ce qui en est tiré, dont le décor `themes/fraud/screens/studio.png`.
 
 ## Limites connues
 

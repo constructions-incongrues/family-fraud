@@ -10,6 +10,9 @@ themes/original/
 .nanopm/
 .claude/*
 !.claude/settings.json
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/bank-curation/
 CONTEXT.md
 
 __pycache__/
