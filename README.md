@@ -44,7 +44,27 @@ Pour vérifier un thème sans fabriquer de jeu ni avoir la ROM sous la main :
 uv run --locked generator/familyfraud.py check themes/mon-theme
 ```
 
-Chaque problème sort sur une ligne qui nomme le fichier et la clé : une clé inconnue, une valeur hors limites, un fichier introuvable.
+Chaque problème sort sur une ligne qui nomme le fichier et la clé : une clé inconnue, une valeur hors limites, un fichier introuvable, un budget dépassé (49 lettres de noms de familles, place des sons, MIDI illisible).
+
+Pour voir ce que le jeu fera de vos images avant de fabriquer :
+
+```bash
+uv run --locked generator/familyfraud.py preview themes/mon-theme /tmp/apercu
+```
+
+Sans la ROM, l'aperçu montre les candidats réduits à 32×64 en 15 couleurs, le logo et l'enseigne. Avec la ROM en troisième argument, il ajoute les décors, les planches et l'allure des familles, et refuse d'écrire dans un dossier suivi par git.
+
+Un thème peut dire d'où vient chacun de ses fichiers avec la clé facultative `credits` (auteur, licence, source, et comment il a été fait). Le [guide de curation des thèmes](themes/GUIDE.md) décrit les crédits et les critères d'un thème réussi et publiable. Avec Claude Code, la skill `theme-curation` du dépôt aide à créer un thème à partir d'une idée, à le relire et à l'essayer en jeu.
+
+`theme.json` et les textes d'un thème de ce dépôt sont sous licence CC BY-SA 4.0 ; chaque fichier, sous la licence que donne son crédit.
+
+### Thèmes publiés ailleurs
+
+Les thèmes du collectif vivent dans `themes/`. Les autres restent dans leur dépôt ; ils sont listés ici, chacun au commit relu. Pour en ajouter un, ouvrez une pull request qui ajoute une ligne ; un thème qui change de commit repasse en relecture.
+
+| Thème | Dépôt | Commit | Langue | Licence |
+|---|---|---|---|---|
+| — | — | — | — | — |
 
 ## Les banques de questions
 
@@ -156,7 +176,7 @@ Les conventions du dépôt sont décidées dans `docs/adr/engineering/` ; `AGENT
 
 ## Licence
 
-Le code et le thème Family Fraud sont sous licence MIT (voir `LICENSE`), © Constructions Incongrues. Les banques de questions (`banks/`) sont sous licence CC BY-SA 4.0 (voir `banks/LICENSE`). Cette licence ne couvre ni le jeu d'origine ni ce qui en est tiré, dont le décor `themes/fraud/screens/studio.png`.
+Le code et le thème Family Fraud sont sous licence MIT (voir `LICENSE`), © Constructions Incongrues. Les banques de questions (`banks/`) sont sous licence CC BY-SA 4.0 (voir `banks/LICENSE`). Les thèmes de `themes/` le sont aussi pour `theme.json` et leurs textes ; chaque fichier, sous la licence de son crédit. Cette licence ne couvre ni le jeu d'origine ni ce qui en est tiré, dont le décor `themes/fraud/screens/studio.png`.
 
 ## Limites connues
 

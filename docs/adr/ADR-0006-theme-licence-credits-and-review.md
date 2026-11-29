@@ -2,7 +2,7 @@
 adr: ADR-0006
 slug: theme-licence-credits-and-review
 title: Themes may credit their files, are licensed CC BY-SA, and are reviewed like banks
-status: proposed
+status: accepted
 date: 2026-11-29
 authors: [Tristan Rivoallan]
 supersedes: []
@@ -12,7 +12,7 @@ supersedes: []
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 

@@ -14,9 +14,9 @@
 
 ## 3. Guide, licence, thèmes extérieurs
 
-- [ ] 3.1 Écrire `themes/GUIDE.md` : T1 à T6 ancrés (`#t1`…), exemples bon et mauvais, renvois à `check` et à `banks/GUIDE.md`, licence des thèmes, crédits
-- [ ] 3.2 README : aperçu, crédits, licence des thèmes, tableau des thèmes extérieurs (vide pour commencer) et comment y proposer une ligne
-- [ ] 3.3 Passer ADR-0006 à `accepted`
+- [x] 3.1 Écrire `themes/GUIDE.md` : T1 à T6 ancrés (`#t1`…), exemples bon et mauvais, renvois à `check` et à `banks/GUIDE.md`, licence des thèmes, crédits
+- [x] 3.2 README : aperçu, crédits, licence des thèmes, tableau des thèmes extérieurs (vide pour commencer) et comment y proposer une ligne
+- [x] 3.3 Passer ADR-0006 à `accepted`
 
 ## 4. Skill et kit d'essai
 
