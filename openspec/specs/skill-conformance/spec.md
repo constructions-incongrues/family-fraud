@@ -6,7 +6,7 @@ Garder les skills du dépôt conformes à la spécification Agent Skills, vérif
 ## Requirements
 
 ### Requirement: Skills conformes à la spécification Agent Skills
-Chaque skill suivie par git dans `.claude/skills/` SHALL respecter la spécification Agent Skills : `name` égal au nom de son dossier, en minuscules, chiffres et tirets ; `description` d'au plus 1 024 caractères ; `allowed-tools`, s'il est présent, en liste séparée par des espaces ; un champ `compatibility` qui dit que la skill vit dans ce dépôt et ce qu'elle demande (outils, ROM, émulateur).
+Chaque skill suivie par git dans `.claude/skills/` SHALL respecter la spécification Agent Skills : `name` égal au nom de son dossier, en minuscules, chiffres et tirets ; `description` d'au plus 1 024 caractères ; `allowed-tools`, s'il est présent, en liste YAML de règles exactes, une par élément, qui nomment chacune la commande ou le dossier dont la skill a besoin et rien de plus (moindre privilège) ; un champ `compatibility` qui dit que la skill vit dans ce dépôt et ce qu'elle demande (outils, ROM, émulateur).
 
 #### Scenario: Skill conforme
 - **WHEN** on lance `agentskills validate .claude/skills/bank-curation` (paquet `skills-ref`)

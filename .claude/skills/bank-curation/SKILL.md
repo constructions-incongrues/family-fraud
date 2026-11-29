@@ -1,7 +1,20 @@
 ---
 name: bank-curation
 description: Écrire, relire ou accueillir une banque de questions de Family Fraud (banks/<langue>/*.json). À utiliser quand on veut rédiger des questions pour une banque, relire une banque sur ses critères de jouabilité, ou relire une pull request qui touche banks/ par son numéro.
-allowed-tools: Read Glob Grep Edit(banks/**) Bash(uv:*) Bash(gh:*) Bash(git:*)
+allowed-tools:
+  - Read
+  - Glob
+  - Grep
+  - Edit(banks/**)
+  - Bash(uv run --locked generator/familyfraud.py check:*)
+  - Bash(uv run --locked generator/familyfraud.py similar:*)
+  - Bash(gh repo view:*)
+  - Bash(gh pr view:*)
+  - Bash(gh pr diff:*)
+  - Bash(gh pr comment:*)
+  - Bash(gh api repos/*/pulls/*/comments:*)
+  - Bash(git fetch origin pull/*)
+  - Bash(git show:*)
 compatibility: Dans le dépôt family-fraud seulement (renvoie à banks/GUIDE.md et au générateur). Demande uv et gh ; la comparaison au jeu d'origine demande le jeu extrait dans themes/original.
 license: MIT
 ---

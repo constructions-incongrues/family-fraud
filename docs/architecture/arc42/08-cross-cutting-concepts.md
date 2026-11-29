@@ -64,7 +64,7 @@ La clé facultative `credits` d'un thème dit, fichier par fichier, qui l'a fait
 
 ## Skills du dépôt
 
-Les skills suivies par git (`.claude/skills/bank-curation`, `.claude/skills/theme-curation`) suivent la [spécification Agent Skills](https://agentskills.io/specification) : `name` égal au dossier, `allowed-tools` en liste séparée par des espaces, `compatibility` qui dit qu'elles ne marchent que dans ce dépôt et ce qu'elles demandent. Un test les fait passer par le validateur de référence (`skills-ref`, commande `agentskills validate`). Les critères restent dans `banks/GUIDE.md` et `themes/GUIDE.md`, et le code qu'une skill lance vit dans le générateur, testé : `familyfraud.py similar` (comparaison au jeu d'origine sans en afficher le texte), `ffstate.py keys` et `ffstate.py edit` (ADR-0007 du dépôt).
+Les skills suivies par git (`.claude/skills/bank-curation`, `.claude/skills/theme-curation`) suivent la [spécification Agent Skills](https://agentskills.io/specification) : `name` égal au dossier, `allowed-tools` en liste YAML de règles exactes (moindre privilège : chaque commande nommée, aucune règle du type `Bash(gh:*)`), `compatibility` qui dit qu'elles ne marchent que dans ce dépôt et ce qu'elles demandent. Un test les fait passer par le validateur de référence (`skills-ref`, commande `agentskills validate`). Les critères restent dans `banks/GUIDE.md` et `themes/GUIDE.md`, et le code qu'une skill lance vit dans le générateur, testé : `familyfraud.py similar` (comparaison au jeu d'origine sans en afficher le texte), `ffstate.py keys` et `ffstate.py edit` (ADR-0007 du dépôt).
 
 ## Erreurs
 

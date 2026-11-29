@@ -1,7 +1,29 @@
 ---
 name: theme-curation
 description: Créer, relire, essayer en jeu ou accueillir un thème de Family Fraud (themes/<nom>/theme.json). À utiliser quand on veut faire un thème à partir d'une idée, juger un thème sur ses critères, le vérifier dans l'émulateur, ou relire une pull request qui ajoute un thème ou une ligne au tableau des thèmes publiés ailleurs.
-allowed-tools: Read Glob Grep Edit(themes/**) Edit(banks/**) Bash(uv:*) Bash(gh:*) Bash(git:*)
+allowed-tools:
+  - Read
+  - Glob
+  - Grep
+  - Edit(themes/**)
+  - Edit(banks/**)
+  - Bash(uv run --locked generator/familyfraud.py check:*)
+  - Bash(uv run --locked generator/familyfraud.py preview:*)
+  - Bash(uv run --locked generator/familyfraud.py build:*)
+  - Bash(uv run --locked generator/familyfraud.py look:*)
+  - Bash(uv run --locked generator/familyfraud.py similar:*)
+  - Bash(uv run --locked generator/ffstate.py edit:*)
+  - Bash(uv run --locked generator/ffstate.py keys:*)
+  - Bash(cp rom/states/*)
+  - Bash(gh repo view:*)
+  - Bash(gh pr view:*)
+  - Bash(gh pr diff:*)
+  - Bash(gh pr comment:*)
+  - Bash(gh api repos/*/pulls/*/comments:*)
+  - Bash(git fetch origin pull/*)
+  - Bash(git show:*)
+  - Bash(git clone:*)
+  - Bash(git -C build/*)
 compatibility: Dans le dépôt family-fraud seulement (renvoie à themes/GUIDE.md et au générateur). Demande uv et gh ; l'essai en jeu demande la ROM et l'émulateur ares.
 license: MIT
 ---

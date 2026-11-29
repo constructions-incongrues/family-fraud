@@ -22,7 +22,7 @@ During the trials of 2026-11-29 the agent rewrote the same throwaway Python seve
 
 ## Decision
 
-1. **Skills follow the Agent Skills specification**: `name` matching the folder, `description` within its limit, `allowed-tools` space-separated, and a `compatibility` field stating that the skill works in this repository and what it needs.
+1. **Skills follow the Agent Skills specification**: `name` matching the folder, `description` within its limit, `allowed-tools` as a YAML list of exact rules, one per item, each naming the command or folder the skill needs and nothing more (least privilege), and a `compatibility` field stating that the skill works in this repository and what it needs.
 2. **The reference validator (`skills-ref`, command `agentskills validate`) checks every tracked skill** in the test suite, so the pipeline refuses a non-conforming skill. `skills-ref` is a development dependency, admitted under [ADR-0020](engineering/ADR-0020-adding-dependencies.md).
 3. **Curation criteria stay outside the skills**, in `banks/GUIDE.md` and `themes/GUIDE.md`, the single source that people read without an agent; skills point to them.
 4. **Code a skill runs lives in the generator** (`familyfraud.py`, `ffstate.py`), tested and covered like the rest (engineering [ADR-0007](engineering/ADR-0007-tests.md), tests), not in a skill's `scripts/` folder.
@@ -38,7 +38,7 @@ During the trials of 2026-11-29 the agent rewrote the same throwaway Python seve
 ### Negative
 
 - One more development dependency to keep up to date.
-- `allowed-tools` rules are broader than before (`Bash(uv:*)` instead of a full command).
+- `allowed-tools` as a YAML list departs from the letter of the specification, which describes a space-separated string; a space-separated string cannot carry exact rules such as `Bash(gh pr view:*)`. The reference validator accepts the list, and the field is marked experimental.
 
 ### Neutral
 
