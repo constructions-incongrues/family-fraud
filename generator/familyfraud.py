@@ -7,6 +7,7 @@
   familyfraud.py schema   [bank]                       print the JSON Schema of theme.json, or of a bank
   familyfraud.py look     NAME ORIGINAL.sfc OUT.png    draw a family line-up in the colours drawn from NAME
   familyfraud.py preview  THEME_DIR OUT_DIR [ORIGINAL.sfc]   what the game will draw from the theme's pictures
+  familyfraud.py similar  WORD...                     how many original questions share 2+ of these English words
 
 THEME_DIR/theme.json (every key optional; a value may be inline data or the name of a JSON file beside it):
   "questions": {"main": [...], "fast_money": [...]}  each {"q": "CITEZ ...", "answers": [["RAT", 40], ["GOELAND/MOUETTE", 10]]}
@@ -37,7 +38,7 @@ THEME_DIR/theme.json (every key optional; a value may be inline data or the name
                (NOTE[:quarters], R = rest). An extracted MIDI goes back track for track; any other MIDI has its
                voices spread over the song's instruments, highest first, drums ignored.
 """
-import json, os, statistics, struct, sys, zlib
+import json, os, re, statistics, struct, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ffcodec as F
 import ffmusic as M
@@ -964,6 +965,22 @@ def look(name, game, out):
     data = K.unpack(orig, PACKED['lineup_1'][0][0])[0]
     sheet_png(out, data, len(data) // 32, 4, colours); print('%s: the %s family' % (out, name.upper()))
 
+# ---------------------------------------------------------------- likeness to the original game (curation, C5)
+ENGLISH_STOP = {'A', 'AN', 'THE', 'OF', 'TO', 'IN', 'ON', 'AT', 'FOR', 'WITH', 'AND', 'OR', 'YOU', 'YOUR', 'THAT', 'IS', 'ARE',
+                'DO', 'NAME', 'SOMETHING', 'THING', 'THINGS', 'PEOPLE', 'MOST', 'PERSON', 'WOULD', 'MIGHT'}
+def similar(words, path=None):
+    """How many questions of the original game share 2+ of WORDS (English, common words ignored), and the most any
+    shares. Never prints their text: themes/original stays on this machine."""
+    path = path or os.path.join(REPOSITORY, 'themes', 'original', 'questions.json')
+    if not os.path.exists(path):
+        sys.exit('%s not found: extract the game first (familyfraud.py extract ORIGINAL.sfc themes/original)' % path)
+    want = {w.upper() for w in words} - ENGLISH_STOP
+    data = json.load(open(path, encoding='utf-8'))
+    shared = [len(want & set(re.findall(r'[A-Z]+', q['q'].upper()))) for series in data.values() for q in series]
+    n, most = sum(k >= 2 for k in shared), max(shared, default=0)
+    print('%d question(s) of the original game share 2+ of these words; at most %d shared' % (n, most))
+    return n, most
+
 # ---------------------------------------------------------------- preview of a theme's pictures
 PREVIEW_SCALE = 4                                         # each game pixel drawn as 4x4, no smoothing
 PREVIEW_INKS = {'#': (232, 184, 48), '+': (96, 48, 16)}                          # sign: ink, drop shadow (approximate)
@@ -1373,5 +1390,6 @@ if __name__ == '__main__':
     elif cmd == 'check': check(sys.argv[2])
     elif cmd == 'look': look(*sys.argv[2:5])
     elif cmd == 'preview': preview(*sys.argv[2:5])
+    elif cmd == 'similar': similar(sys.argv[2:])
     elif cmd == 'schema': print(json.dumps((Bank if sys.argv[2:] == ['bank'] else Theme).model_json_schema(by_alias=True), indent=1, ensure_ascii=False))
     else: sys.exit(__doc__)

@@ -1,9 +1,9 @@
 ## 1. Aides dans le générateur
 
-- [ ] 1.1 Tests d'abord : `similar` (questions qui partagent 2 mots ou plus, mots vides ignorés, aucun texte du jeu dans la sortie, refus sans `themes/original/questions.json`) sur un fichier de questions synthétique
-- [ ] 1.2 Écrire `familyfraud.py similar MOT…`
-- [ ] 1.3 Tests d'abord : `keys` (BAG pour la manette 2, mot à deux lignes, chiffre, espace, caractère refusé)
-- [ ] 1.4 Écrire `ffstate.py keys TEXTE [MANETTE]`
+- [x] 1.1 Tests d'abord : `similar` (questions qui partagent 2 mots ou plus, mots vides ignorés, aucun texte du jeu dans la sortie, refus sans `themes/original/questions.json`) sur un fichier de questions synthétique
+- [x] 1.2 Écrire `familyfraud.py similar MOT…`
+- [x] 1.3 Tests d'abord : `keys` (BAG pour la manette 2, mot à deux lignes, chiffre, espace, caractère refusé)
+- [x] 1.4 Écrire `ffstate.py keys TEXTE [MANETTE]`
 
 ## 2. Skills conformes
 
