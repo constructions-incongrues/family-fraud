@@ -1,6 +1,6 @@
 ---
 name: theme-curation
-description: Créer, relire, essayer en jeu ou accueillir un thème de Family Fraud (themes/<nom>/theme.json). À utiliser quand on veut faire un thème à partir d'une idée, juger un thème sur ses critères, le vérifier dans l'émulateur, ou relire une pull request qui ajoute un thème ou une ligne au tableau des thèmes publiés ailleurs.
+description: "Family Fraud : créer, relire, essayer en jeu ou accueillir un thème (themes/<nom>/theme.json). À utiliser quand on veut faire un thème à partir d'une idée, juger un thème sur ses critères, le vérifier dans l'émulateur, ou relire une pull request qui ajoute un thème ou une ligne au tableau des thèmes publiés ailleurs."
 allowed-tools:
   - Read
   - Glob
