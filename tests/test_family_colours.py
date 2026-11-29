@@ -41,10 +41,10 @@ def test_the_game_code_is_its_twin_in_size_and_place():
     assert bytes([0x28, 0xA9, 0x00, 0x8F, 0x00, 0x43, 0x00, 0x6B]) in code        # plp, the replaced instruction, rtl
 
 
-def test_family_2_is_copied_to_row_4_unless_the_theme_draws_contestants():
-    row4_store = bytes([0x8F]) + (G.ROW4 + 2).to_bytes(3, "little")         # sta to row 4, slot 1
-    assert row4_store in G.family_colour_code() and row4_store not in G.family_colour_code(row4=False)
-    assert len(G.family_colour_code()) + G.FAMILY_CODE <= 0x10000
+def test_with_two_players_row_4_takes_family_2_unless_the_theme_draws_contestants():
+    family_2_into_row_4 = bytes([0xA2, 0x0D, 0x00, 0xA9, 0x80, 0x00])     # ldx #13 ; lda #$80
+    assert family_2_into_row_4 in G.family_colour_code() and family_2_into_row_4 not in G.family_colour_code(row4=False)
+    assert G.FAMILY_CODE + len(G.family_colour_code()) <= 0x10000
 
 
 def hook_rom():

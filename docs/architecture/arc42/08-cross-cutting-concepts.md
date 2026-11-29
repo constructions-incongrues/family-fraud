@@ -12,12 +12,14 @@ Relevé sur des sauvegardes d'ares (`ffstate.py`, mémoire vive à l'octet `0x28
 |---|---|
 | `$0234`-`$0433` | Copie des 256 couleurs, envoyée à la console à chaque image par la routine `$00:93D7` |
 | `$0334` | Rangée de sprites 0 : les familles (peau 1-4, cheveux et vestes 6-9) et les candidats du face-à-face |
-| `$0701`, `$06F5` | Noms de la famille 1 et de la famille 2, ASCII, 12 octets terminés par 0 |
+| `$03B4` | Rangée de sprites 4, mêmes cases : la famille 2 d'une partie à deux familles (alignement, face-à-face, plateau, Fast Money) |
+| `$0828` | Nombre de familles : 1 contre l'ordinateur, 2 à deux joueurs |
+| `$0701`, `$070E` | Noms de la famille 1 et de la famille 2, ASCII, 12 octets terminés par 0. Contre l'ordinateur, le jeu recopie en `$070E` le nom qu'il propose en `$06F5` |
 | `$08DF` | Famille qui a la main : 0 pour la famille 1, non nul pour la famille 2 (1 ou 2). Vue juste sur les écrans des noms, le face-à-face, le plateau, le vol, les totaux, l'annonce du gagnant et le Fast Money |
 | `$043F` | Secondes restantes pour répondre, en décimal codé (`0x45` = 45) |
 | `$0AA2`, `$0AA4`, `$0AA6` | Banque de la manche, score de la famille 1, score de la famille 2, en décimal codé sur 16 bits |
 
-Dans une partie à deux familles, la famille 2 est dessinée avec la rangée de sprites 4 (`$03B4`), aux mêmes cases que la rangée 0 : le programme y recopie ses couleurs quand `$08DF` n'est pas nul. Les thèmes qui dessinent leurs candidats occupent les rangées 4 et 5 ; la recopie est alors coupée.
+Contre l'ordinateur, les deux familles sont dessinées avec la rangée 0 : le programme y met les couleurs de la famille qui a la main. À deux familles, la famille 1 garde la rangée 0 et la famille 2 a la rangée 4 : le programme calcule les deux, chaque image. Les thèmes qui dessinent leurs candidats occupent les rangées 4 et 5 ; la rangée 4 n'est alors pas touchée.
 
 Méthode : prendre une sauvegarde à chaque moment où une seule famille est concernée (écran des noms, réponse, total), puis chercher les octets égaux pour une famille et différents pour l'autre.
 
