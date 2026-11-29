@@ -13,7 +13,11 @@ Relevé sur des sauvegardes d'ares (`ffstate.py`, mémoire vive à l'octet `0x28
 | `$0234`-`$0433` | Copie des 256 couleurs, envoyée à la console à chaque image par la routine `$00:93D7` |
 | `$0334` | Rangée de sprites 0 : les familles (peau 1-4, cheveux et vestes 6-9) et les candidats du face-à-face |
 | `$0701`, `$06F5` | Noms de la famille 1 et de la famille 2, ASCII, 12 octets terminés par 0 |
-| `$08DF` | Famille concernée : 0 pour la famille 1, non nul pour la famille 2 ; garde sa valeur entre deux tours |
+| `$08DF` | Famille qui a la main : 0 pour la famille 1, non nul pour la famille 2 (1 ou 2). Vue juste sur les écrans des noms, le face-à-face, le plateau, le vol, les totaux, l'annonce du gagnant et le Fast Money |
+| `$043F` | Secondes restantes pour répondre, en décimal codé (`0x45` = 45) |
+| `$0AA2`, `$0AA4`, `$0AA6` | Banque de la manche, score de la famille 1, score de la famille 2, en décimal codé sur 16 bits |
+
+Dans une partie à deux familles, la famille 2 est dessinée sur l'écran des noms avec la rangée de sprites 4, pas la rangée 0 : le programme ne la recolore pas.
 
 Méthode : prendre une sauvegarde à chaque moment où une seule famille est concernée (écran des noms, réponse, total), puis chercher les octets égaux pour une famille et différents pour l'autre.
 
