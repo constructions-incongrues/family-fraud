@@ -14,9 +14,11 @@
 
 ## 3. Programme ajouté au jeu (peau et cheveux)
 
+- [ ] 3.0 Mini-assembleur (ADR-0003) : tests d'abord (encodage de chaque instruction et mode d'adressage utilisés, étiquettes, branches hors de portée refusées, instruction inconnue refusée) ; réécrire le code des options en mnémoniques et vérifier qu'il donne les mêmes octets ; comparer une fois, en local, avec la sortie d'asar
+
 - [ ] 3.1 Tests : octets du programme, emplacement dans la place libre sans chevaucher le code des options, refus si l'appel à détourner n'est pas `20 D7 93`
 - [ ] 3.2 Ajouter `family_colours` à `Settings` (valeurs : `name`) et le refuser autrement
-- [ ] 3.3 Écrire le programme en octets commentés : lire le nom de la famille affichée, recalculer les couleurs quand le nom change, écrire la rangée 0 de la copie, sauter à `$93D7`
+- [ ] 3.3 Écrire le programme en mnémoniques avec étiquettes : lire le nom de la famille affichée, recalculer les couleurs quand le nom change, écrire la rangée 0 de la copie, sauter à `$93D7`
 - [ ] 3.4 Détourner l'appel `20 D7 93` vers le programme
 - [ ] 3.5 Test qui vérifie que, sans le réglage, la ROM fabriquée est identique à celle d'aujourd'hui
 

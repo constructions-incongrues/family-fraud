@@ -9,7 +9,7 @@ L'investigation du 2026-11-29 sur le jeu d'origine (ticket #50) a établi :
 - **Têtes des familles** : sprites de la rangée 0 (copie à `$0334`, couleurs d'origine à `0xEA00`). La peau occupe les cases 1 à 4 (d'origine, un dégradé du plus sombre au plus clair) ; les cheveux des cases plus hautes. Les deux familles utilisent la même rangée et ne sont jamais à l'écran ensemble sur l'écran des noms.
 - **Corps et vêtements** : dessinés en décor de fond, colorés par d'autres rangées.
 
-Décisions en vigueur concernées : ADR-0003 (le code reste dans `familyfraud.py`), ADR-0007 (90 % de couverture), ADR-0020 (aucune dépendance nouvelle : l'assembleur est écrit en octets par le générateur, comme pour les options).
+Décisions en vigueur concernées : ADR-0003 (le code reste dans `familyfraud.py`), ADR-0007 (90 % de couverture), ADR-0020 (aucune dépendance nouvelle), ADR-0003 (le code ajouté s'écrit en mnémoniques, assemblé par un mini-assembleur en Python ; il remplace ADR-0002).
 
 ## Goals / Non-Goals
 
@@ -21,7 +21,7 @@ Décisions en vigueur concernées : ADR-0003 (le code reste dans `familyfraud.py
 **Non-Goals:**
 - Un catalogue d'allures composé à la main : le tirage est libre, par choix.
 - Changer les couleurs des candidats dessinés par un thème (rangées 4 et 5) ou de l'animateur.
-- Un assembleur externe : le programme est court et s'écrit en octets commentés, comme celui des options.
+- Un assembleur externe : le programme est court ; il s'écrit en mnémoniques, assemblé par le mini-assembleur du générateur (ADR-0003).
 
 ## Decisions
 
@@ -33,7 +33,7 @@ Décisions en vigueur concernées : ADR-0003 (le code reste dans `familyfraud.py
 
 **4. Ne recolorer que sur les écrans des familles.** Le programme n'écrit que si la famille affichée est connue ; il lit pour cela la variable du jeu qui la désigne. *Inconnue* : cette variable reste à trouver (tâche 1.2). Si la rangée 0 colorie aussi autre chose ailleurs (tâche 1.3), la même variable décidera d'écrire ou non.
 
-**5. Le générateur calcule les mêmes couleurs.** Une fonction `family_colours(name)` en Python reproduit exactement le programme ; les tests comparent ses sorties à des valeurs fixées, et une commande peut afficher l'allure d'un nom. *Pourquoi* : le pipeline n'a pas le jeu ; ce double calcul est la seule vérification automatique possible.
+**5. Le générateur calcule les mêmes couleurs.** Le programme est écrit en mnémoniques avec étiquettes et assemblé par le mini-assembleur (ADR-0003). Une fonction `family_colours(name)` en Python reproduit exactement le programme ; les tests comparent ses sorties à des valeurs fixées, et une commande peut afficher l'allure d'un nom. *Pourquoi* : le pipeline n'a pas le jeu ; ce double calcul est la seule vérification automatique possible.
 
 **6. Deux étapes.** D'abord peau et cheveux (rangée 0, tout est connu sauf la variable de famille) ; ensuite les vêtements, une fois identifiées les rangées du décor et ce qu'elles colorent d'autre. La seconde étape peut être abandonnée si ces rangées colorent aussi le tableau ou l'animateur.
 
