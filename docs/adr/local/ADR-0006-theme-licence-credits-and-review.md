@@ -69,4 +69,4 @@ Rejected: pictures and sounds by many people would weigh on the repository forev
 
 - `openspec/changes/curation-des-themes/`: the change this decision comes from.
 - [ADR-0004](ADR-0004-question-bank-licence.md), [ADR-0005](ADR-0005-bank-review-by-written-criteria.md).
-- [ADR-0020](engineering/ADR-0020-adding-dependencies.md): an external image model is a dependency that needs approval.
+- [ADR-0020](../engineering/ADR-0020-adding-dependencies.md): an external image model is a dependency that needs approval.

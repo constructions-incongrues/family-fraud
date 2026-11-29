@@ -78,15 +78,6 @@ branching:
   prefixes: [feat, fix, docs, chore]
 ```
 
-### Architecture documentation (engineering/ADR-0010-architecture-documentation)
-
-```yaml
-architecture:
-  document: arc42
-  model: none
-  diagrams: mermaid
-```
-
 ### Forge and continuous integration (engineering/ADR-0011-forge-and-ci)
 
 ```yaml
@@ -200,6 +191,15 @@ tools:
 ```yaml
 agent:
   identity: maintainer
+```
+
+### LikeC4 model for the architecture views (local/ADR-0009-likec4-model)
+
+```yaml
+architecture:
+  document: arc42
+  model: likec4
+  diagrams: mermaid
 ```
 
 <!-- ontrack:end -->

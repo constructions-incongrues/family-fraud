@@ -58,5 +58,5 @@ Keeps the generator simple, and rules out any behaviour the original game does n
 ## References
 
 - `openspec/changes/couleurs-des-familles/`: the change this decision comes from.
-- [ADR-0020](engineering/ADR-0020-adding-dependencies.md): admitting dependencies.
-- [ADR-0007](engineering/ADR-0007-tests.md): coverage of what can be tested without the game.
+- [ADR-0020](../engineering/ADR-0020-adding-dependencies.md): admitting dependencies.
+- [ADR-0007](../engineering/ADR-0007-tests.md): coverage of what can be tested without the game.

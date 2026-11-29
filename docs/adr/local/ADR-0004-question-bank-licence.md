@@ -16,7 +16,7 @@ Accepted
 
 ## Context
 
-[ADR-0023](engineering/ADR-0023-license.md) put the repository under MIT, which suits the generator. Since [ADR-0001](ADR-0001-question-banks.md), questions live in shared banks under `banks/`, and anyone may change any bank through a pull request. A question with its answers and points is written content, closer to a crossword than to code. The maintainer wants others to reuse the banks freely while keeping banks derived from them free.
+[ADR-0023](../engineering/ADR-0023-license.md) put the repository under MIT, which suits the generator. Since [ADR-0001](ADR-0001-question-banks.md), questions live in shared banks under `banks/`, and anyone may change any bank through a pull request. A question with its answers and points is written content, closer to a crossword than to code. The maintainer wants others to reuse the banks freely while keeping banks derived from them free.
 
 Only one bank exists today, written by one author. Changing its licence later, once others have contributed, would need everyone's consent.
 
@@ -61,5 +61,5 @@ Public domain, no conditions. Rejected: it drops the credit `authors` already re
 ## References
 
 - `openspec/changes/curation-des-banques/`: the change this decision comes from.
-- [ADR-0023](engineering/ADR-0023-license.md): the code licence, unchanged.
+- [ADR-0023](../engineering/ADR-0023-license.md): the code licence, unchanged.
 - [ADR-0001](ADR-0001-question-banks.md): shared question banks.
