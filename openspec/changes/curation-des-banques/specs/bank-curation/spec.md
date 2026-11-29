@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Guide de curation
-Le dépôt SHALL contenir un guide `banks/GUIDE.md`, lisible sans Claude Code, qui énonce les critères de jouabilité d'une question sous forme numérotée, chaque critère avec un exemple qui le respecte et un exemple qui le viole. Le guide SHALL renvoyer à `check` pour les règles mécaniques (caractères, capitales, six réponses au Fast Money) sans les répéter. Il SHALL couvrir au moins : une question de sondage et non de quiz ; des réponses courtes à taper ; des variantes qui couvrent les saisies courantes ; des points décroissants, d'une somme au plus égale à 100, sans réponse écrasante ; rien de repris du jeu d'origine ni de l'émission.
+Le dépôt SHALL contenir un guide `banks/GUIDE.md`, lisible sans Claude Code, qui énonce les critères de jouabilité d'une question sous forme numérotée, chaque critère avec un exemple qui le respecte et un exemple qui le viole. Chaque critère SHALL porter une ancre stable (`c1`, `c2`…), et une relecture SHALL citer un critère par un lien vers cette ancre. Le guide SHALL renvoyer à `check` pour les règles mécaniques (caractères, capitales, six réponses au Fast Money) sans les répéter. Il SHALL couvrir au moins : une question de sondage et non de quiz ; des réponses courtes à taper ; des variantes qui couvrent les saisies courantes ; des points décroissants, d'une somme au plus égale à 100, sans réponse écrasante ; rien de repris du jeu d'origine ni de l'émission.
 
 #### Scenario: Critère cité par son numéro
 - **WHEN** une relecture refuse une question parce que sa meilleure réponse fait 12 lettres sans variante courte
-- **THEN** le message cite le numéro du critère du guide sur la longueur des réponses
+- **THEN** le message cite le critère du guide sur la longueur des réponses par un lien vers sa règle (`banks/GUIDE.md#c2`)
 
 #### Scenario: Règle mécanique non répétée
 - **WHEN** on cherche dans le guide la liste des caractères admis

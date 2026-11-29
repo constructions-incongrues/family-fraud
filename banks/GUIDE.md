@@ -12,12 +12,16 @@ uv run --locked generator/familyfraud.py check banks/fr/ma-banque.json
 
 Chaque critère vient des parties jouées dans ares. Les seuils sont des points de départ : ils changent par pull request sur ce guide.
 
+<a id="c1"></a>
+
 ### C1. Une question de sondage, pas de quiz
 
 Une question appelle beaucoup de réponses plausibles, que des gens différents donneraient. Elle ne cherche pas une bonne réponse.
 
 - Bien : `CITEZ UN ANIMAL QUI FOUILLE LES POUBELLES` (rat, chat, chien, goéland, renard, raton laveur…).
 - Mal : `CITEZ UNE COULEUR DU DRAPEAU FRANÇAIS` (trois réponses possibles, toutes connues : la manche est jouée d'avance).
+
+<a id="c2"></a>
 
 ### C2. Des réponses courtes à taper
 
@@ -26,6 +30,8 @@ Les joueurs tapent leur réponse sur une grille de lettres, à la manette : envi
 - Bien : `TELEVISION/TELE/TV`.
 - Mal : `REGARDER LA TELEVISION` seule (22 lettres : le compteur tombe avant la fin).
 
+<a id="c3"></a>
+
 ### C3. Des variantes pour ce que les gens tapent
 
 Une réponse accepte, séparées par `/`, les formes qu'on tape vraiment : pluriel, synonyme courant, mot sans article, forme courte.
@@ -33,12 +39,16 @@ Une réponse accepte, séparées par `/`, les formes qu'on tape vraiment : pluri
 - Bien : `VOITURE/AUTO`, `BANANE/BANANES`, `CHOCOLAT/CHOCOLAT CHAUD`.
 - Mal : `LA VOITURE` seule (personne ne tape l'article), `SAXOPHONE` sans `SAXO`.
 
+<a id="c4"></a>
+
 ### C4. Des points qui laissent jouer
 
 Les points vont en décroissant, leur somme fait **100 au plus**, et la meilleure réponse vaut **60 au plus** : au-delà, la manche se joue sur la première réponse.
 
 - Bien : 40, 30, 20, 10.
 - Mal : 85, 10, 5 (une seule réponse compte) ; 20, 30, 50 (ordre inversé, le tableau s'affiche à l'envers).
+
+<a id="c5"></a>
 
 ### C5. Rien du jeu d'origine ni de l'émission
 
@@ -48,6 +58,8 @@ Pas de question reprise de *Family Feud* (le jeu Super Nintendo, l'émission, se
 - Mal : une question recopiée ou traduite d'une partie du jeu, d'un épisode de l'émission ou d'une liste de questions trouvée en ligne.
 
 Qui a extrait le jeu chez soi (`themes/original/`) peut comparer en local ; ce dossier n'est jamais publié, et une relecture n'en cite jamais le contenu.
+
+<a id="c6"></a>
 
 ### C6. Pas de doublon de sens (conseil)
 
