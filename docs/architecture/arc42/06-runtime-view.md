@@ -35,6 +35,7 @@ sequenceDiagram
   C->>C: $08DF dit la famille : 0 → nom en $0701, sinon $06F5
   C->>C: graine sur les lettres du nom, xorshift 16 bits
   C->>M: rangée de sprites 0, cases 1-4 (peau) et 6-9 (cheveux, vestes)
+  C->>M: famille 2 : mêmes cases recopiées en rangée 4 (sauf thème à candidats dessinés)
   C-->>N: refait l'instruction remplacée, rtl
   N->>N: transfert des 512 octets vers la console
 ```

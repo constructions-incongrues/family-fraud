@@ -35,7 +35,7 @@ Les couleurs tirées SHALL pouvoir prendre n'importe quelle valeur de la console
 - **THEN** les cases de la peau vont du vert le plus clair au plus sombre, dans l'ordre des cases d'origine
 
 ### Requirement: Ce qui change
-SHALL changer : la peau, les cheveux et les vestes des familles (rangée 0 des sprites, où le dessin du jeu donne la même couleur aux cheveux et aux vestes), sans changer la couleur d'aucun autre élément de l'écran. Au face-à-face, les deux candidats partagent cette rangée et portent les couleurs de la dernière famille qui a eu la main.
+SHALL changer : la peau, les cheveux et les vestes des familles (rangée 0 des sprites, et rangée 4 pour la famille 2 d'une partie à deux familles quand le thème ne dessine pas ses candidats, où le dessin du jeu donne la même couleur aux cheveux et aux vestes), sans changer la couleur d'aucun autre élément de l'écran. Au face-à-face, les deux candidats partagent cette rangée et portent les couleurs de la dernière famille qui a eu la main.
 
 #### Scenario: Le reste de l'écran intact
 - **WHEN** une famille est recolorée d'après son nom
