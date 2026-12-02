@@ -149,51 +149,9 @@ L'image montre les planches de la première famille dans les couleurs que le jeu
 
 Contre l'ordinateur, les deux familles partagent une même rangée de couleurs : au face-à-face, les deux candidats portent celles de la dernière famille qui a eu la main. À deux joueurs, chaque famille a les siennes, partout. Si le thème dessine ses propres candidats (`contestants`), la famille 2 d'une partie à deux joueurs garde ses couleurs d'origine. Les familles du thème gardent toujours les couleurs de leurs portraits ; si le thème donne au moins deux familles, la famille 2 d'une partie à deux joueurs garde aussi ses couleurs d'origine.
 
-## Vérifier l'outil
-
-```bash
-uv run --locked generator/familyfraud.py selftest "Family Feud (USA).sfc"
-```
-
-Extrait le jeu, le refabrique et compare : les questions, textes, musiques, sons, décors, images et couleurs doivent revenir identiques.
-
 ## Contribuer
 
-Travailler sur le dépôt demande aussi [mise](https://mise.jdx.dev), qui installe les outils de contrôle aux versions et empreintes fixées dans `mise.toml` et `mise.lock` :
-
-```bash
-mise install --locked
-```
-
-Les crochets git du dépôt vérifient chaque commit avant qu'il existe : format du message, et absence de secret (gitleaks). Ils ne s'activent pas au clonage ; une fois par clone :
-
-```bash
-git config core.hooksPath .githooks
-```
-
-Un message de commit suit [Conventional Commits](https://www.conventionalcommits.org/fr/), en français, avec la portée `generator` (le code qui fabrique une ROM), `theme` (l'édition Family Fraud) ou aucune : `feat(generator): accents dans les réponses`.
-
-Les tests n'ont pas besoin du jeu : ils travaillent sur des données fabriquées pour eux. [uv](https://docs.astral.sh/uv/) installe aussi pytest et coverage :
-
-```bash
-uv run --locked coverage run -m pytest && uv run --locked coverage report
-```
-
-`selftest`, plus haut, reste la vérification de l'aller-retour complet sur le vrai jeu.
-
-Les versions sont faites par release-please, à partir des messages de commit : après chaque fusion sur `main`, il tient à jour une pull request de version (numéro et `CHANGELOG.md`). La fusionner publie la version sur GitHub. Une version n'est finie qu'avec ses nouveautés : quelques lignes pour qui écrit des thèmes, ajoutées en tête de la version publiée (`gh release edit`). Elle ne porte jamais de ROM, ni rien d'extrait du jeu.
-
-Avec Claude Code, le dépôt déclare ses plugins dans `.claude/settings.json`, depuis son propre catalogue `marketplace/`, chacun fixé à un commit : superpowers et arc42-toolkit. Claude Code ne les installe pas seul ; une fois par plugin, après avoir accepté de faire confiance au dossier :
-
-```bash
-claude plugin install superpowers@family-fraud-tools --scope project
-```
-
-```bash
-claude plugin install arc42-toolkit@family-fraud-tools --scope project
-```
-
-Les conventions du dépôt sont décidées dans `docs/adr/engineering/` ; `AGENTS.md` en donne le résumé.
+Pour modifier le générateur, ses tests ou l'outillage du dépôt, voir [CONTRIBUTING.md](CONTRIBUTING.md). Pour proposer un thème ou une banque, les sections plus haut suffisent.
 
 ## Licence
 
