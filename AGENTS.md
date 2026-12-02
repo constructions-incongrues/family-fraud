@@ -22,6 +22,8 @@ localization:
     comments: english
 ```
 
+- Write documentation, commit messages, code and comments in the language the matching `localization.language` key rules (`localization.language.default` when that key is empty) from the first draft, and never write English first to translate it.
+
 ### Software architecture (engineering/ADR-0003-architecture)
 
 ```yaml
@@ -82,6 +84,7 @@ branching:
 
 ```yaml
 forge:
+  vendor: github
   gate: blocking
   audit: zizmor
   integration: queue
@@ -192,6 +195,17 @@ tools:
 agent:
   identity: maintainer
 ```
+
+### Writing (engineering/ADR-0028-writing)
+
+```yaml
+writing:
+  glossary: docs/glossary.md
+  loanwords: keep
+```
+
+- Write the term of the glossary at `writing.glossary`, never a form from the `avoid <language>` column of the language you are writing, in documentation, code comments, commit messages and pull requests.
+- For a technical term the glossary lacks, follow `writing.loanwords`, and propose an entry in a pull request, which a person accepts.
 
 ### LikeC4 model for the architecture views (local/ADR-0009-likec4-model)
 

@@ -3,7 +3,7 @@ adr: ADR-0014
 slug: work-tracking
 title: Work tracking
 status: accepted
-revision: 1
+revision: 2
 date: 2026-11-28
 authors: [Tristan Rivoallan]
 supersedes: []
@@ -46,8 +46,8 @@ cleanup can ship without one, and saying so is enough.
 
 | Key | Recommended value | Reason |
 | --- | --- | --- |
-| `tracking.tool` | `github-issues` | ontrack-engineering assumes GitHub (ADR-0011), so issues live next to the code and pull requests, with no other account and no other token |
-| `tracking.project` | *your project* | any value ontrack-engineering proposed would be a guess that sends issues to someone else's project. For `github-issues`, write `owner/repo`; for `linear` or `jira`, the key that prefixes issue identifiers (`PLAT` in `PLAT-142`) |
+| `tracking.tool` | `github-issues` on GitHub, `gitlab-issues` on GitLab (ADR-0011's `forge.vendor`) | issues live next to the code and pull requests, with no other account and no other token |
+| `tracking.project` | *your project* | any value ontrack-engineering proposed would be a guess that sends issues to someone else's project. For `github-issues`, write `owner/repo`; for `gitlab-issues`, the project's full path (`group/subgroup/project`); for `linear` or `jira`, the key that prefixes issue identifiers (`PLAT` in `PLAT-142`) |
 
 **Each change says which issue it serves**, once this ADR is accepted. The
 first artefact of each change, as [ADR-0016](ADR-0016-changes.md) defines
@@ -56,7 +56,7 @@ pull request description without a framework), carries exactly one of
 these lines:
 
 - `Issue served: <ref>`, where `<ref>` is `owner/repo#123` for
-  `github-issues`, or `KEY-123` for `linear` and `jira`;
+  `github-issues`, `group/subgroup/project#123` for `gitlab-issues`, or `KEY-123` for `linear` and `jira`;
 - `Issue served: none`, a full answer;
 - `Issue served: pending`, when the issue is not known yet. The question is
   also written under `## Open Questions`, and the change goes on.
@@ -115,6 +115,11 @@ including `proposed` and `rejected`:
 
 Issues next to the code and pull requests. Recommended.
 
+### `gitlab-issues`
+
+Issues next to the code and merge requests. Recommended on GitLab, for the
+same reason. Not tried in a repository yet.
+
 ### `linear`
 
 A faster tracker with cycles and projects, and one more account and token.
@@ -140,8 +145,8 @@ themselves.
 
 | Key | What it holds | Allowed values |
 | --- | --- | --- |
-| `tracking.tool` | where this repository's work is tracked | `github-issues`, `linear`, `jira`, `none` |
-| `tracking.project` | the project inside that tool | `owner/repo` for `github-issues`, an identifier prefix such as `PLAT` for `linear` or `jira`, `none` with `tracking.tool: none` |
+| `tracking.tool` | where this repository's work is tracked | `github-issues`, `gitlab-issues`, `linear`, `jira`, `none` |
+| `tracking.project` | the project inside that tool | `owner/repo` for `github-issues`, `group/subgroup/project` for `gitlab-issues`, an identifier prefix such as `PLAT` for `linear` or `jira`, `none` with `tracking.tool: none` |
 
 **Nothing checks that the project exists**: a misspelt, renamed or deleted
 project passes the check. **`rejected` means this repository's work is not
@@ -151,3 +156,8 @@ still apply to any agent that has tracker access.
 **Both keys are required**: an empty key is not a value. The value is
 written in this file and nowhere else; whoever needs it links here. See
 ADR-0001 for the check command.
+
+**Revisions.** What changed in the convention at each revision, and what
+a repository that already ruled must rule on again.
+
+- Revision 2: `tracking.tool` accepts `gitlab-issues`, recommended on GitLab. Nothing to rule on again, unless the repository tracks its work in GitLab issues.
