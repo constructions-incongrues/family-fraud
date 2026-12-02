@@ -6,7 +6,7 @@ Ce schéma est l'export Mermaid de la vue `deploiement` du modèle LikeC4, [`doc
 
 ```mermaid
 %% Generated from the LikeC4 view: do not edit, regenerate with
-%% npx likec4@1.61.1 gen mermaid -o <dir> docs/architecture/model
+%% npx likec4@1.61.1 gen mermaid -o <dir> docs/architecture/model, then drop icon: "fa:user" (no icon pack on GitHub)
 graph TB
   subgraph Workstation["`Poste de l'auteur d'un thème`"]
     subgraph Workstation.Python["`uv et Python 3.12+`"]

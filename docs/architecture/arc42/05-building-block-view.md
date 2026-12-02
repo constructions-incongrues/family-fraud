@@ -6,9 +6,9 @@ Ce schéma est l'export Mermaid de la vue `briques` du modèle LikeC4, [`docs/ar
 
 ```mermaid
 %% Generated from the LikeC4 view: do not edit, regenerate with
-%% npx likec4@1.61.1 gen mermaid -o <dir> docs/architecture/model
+%% npx likec4@1.61.1 gen mermaid -o <dir> docs/architecture/model, then drop icon: "fa:user" (no icon pack on GitHub)
 graph TB
-  Author@{ icon: "fa:user", shape: rounded, label: "Auteur d'un thème" }
+  Author@{ shape: rounded, label: "Auteur d'un thème" }
   subgraph FamilyFraud["`Family Fraud`"]
     FamilyFraud.ThemeSkill@{ shape: rectangle, label: "Skill theme-curation" }
     FamilyFraud.BankSkill@{ shape: rectangle, label: "Skill bank-curation" }

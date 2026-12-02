@@ -4,10 +4,10 @@ Ce schéma est l'export Mermaid de la vue `contexte` du modèle LikeC4, [`docs/a
 
 ```mermaid
 %% Generated from the LikeC4 view: do not edit, regenerate with
-%% npx likec4@1.61.1 gen mermaid -o <dir> docs/architecture/model
+%% npx likec4@1.61.1 gen mermaid -o <dir> docs/architecture/model, then drop icon: "fa:user" (no icon pack on GitHub)
 graph TB
-  Author@{ icon: "fa:user", shape: rounded, label: "Auteur d'un thème" }
-  Players@{ icon: "fa:user", shape: rounded, label: "Joueurs" }
+  Author@{ shape: rounded, label: "Auteur d'un thème" }
+  Players@{ shape: rounded, label: "Joueurs" }
   FamilyFraud@{ shape: rectangle, label: "Family Fraud" }
   Game@{ shape: disk, label: "Copie du jeu" }
   ThemeFolder@{ shape: disk, label: "Dossier de thème" }
