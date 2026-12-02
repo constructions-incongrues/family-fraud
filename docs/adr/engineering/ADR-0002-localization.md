@@ -4,6 +4,8 @@ slug: localization
 title: Localization
 status: accepted
 revision: 1
+instructions:
+  - Write documentation, commit messages, code and comments in the language the matching `localization.language` key rules (`localization.language.default` when that key is empty) from the first draft, and never write English first to translate it.
 date: 2026-11-28
 authors: [Tristan Rivoallan]
 supersedes: []

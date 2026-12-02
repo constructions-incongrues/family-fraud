@@ -4,7 +4,7 @@
   "description": "Outillage ontrack du dépôt ; le générateur lui-même est en Python, sans dépendance.",
   "license": "MIT",
   "devDependencies": {
-    "@trivoallan/ontrack": "^0.7.0",
-    "engineering": "npm:@trivoallan/ontrack-engineering@^0.7.0"
+    "@trivoallan/ontrack": "^0.8.0",
+    "engineering": "npm:@trivoallan/ontrack-engineering@^0.10.0"
   }
 }
