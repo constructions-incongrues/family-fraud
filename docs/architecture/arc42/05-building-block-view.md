@@ -2,16 +2,59 @@
 
 L'architecture est monolithique (ADR-0003) : un programme et un module par format du jeu.
 
+Ce schéma est l'export Mermaid de la vue `briques` du modèle LikeC4, [`docs/architecture/model/family-fraud.c4`](../model/family-fraud.c4). Pour ouvrir la vue : `npx likec4@1.61.1 start docs/architecture/model`. Il se régénère depuis le modèle ; on ne le modifie pas à la main (ADR-0009 local).
+
 ```mermaid
-flowchart TB
-  cli["familyfraud.py<br/>commandes build, extract, selftest, check, schema, look, preview, similar<br/>modèle du thème, un patch_* par élément"]
-  codec["ffcodec.py<br/>banque de questions"]
-  pack["ffpack.py<br/>images compactées"]
-  music["ffmusic.py<br/>partitions"]
-  sound["ffsound.py<br/>échantillons BRR, WAV"]
-  state["ffstate.py<br/>lecture des sauvegardes d'ares"]
-  cli --> codec & pack & music & sound
-  state --> cli
+%% Generated from the LikeC4 view: do not edit, regenerate with
+%% npx likec4@1.61.1 gen mermaid -o <dir> docs/architecture/model, then drop icon: "fa:user" (no icon pack on GitHub)
+graph TB
+  Author@{ shape: rounded, label: "Auteur d'un thème" }
+  subgraph FamilyFraud["`Family Fraud`"]
+    FamilyFraud.ThemeSkill@{ shape: rectangle, label: "Skill theme-curation" }
+    FamilyFraud.BankSkill@{ shape: rectangle, label: "Skill bank-curation" }
+    FamilyFraud.GeneratorState@{ shape: rectangle, label: "ffstate.py" }
+    FamilyFraud.Guides@{ shape: doc, label: "Guides" }
+    FamilyFraud.GeneratorCli@{ shape: rectangle, label: "familyfraud.py" }
+    FamilyFraud.Banks@{ shape: disk, label: "Banques de questions" }
+    FamilyFraud.Themes@{ shape: disk, label: "Thèmes du dépôt" }
+    FamilyFraud.Schemas@{ shape: disk, label: "Schémas JSON" }
+    FamilyFraud.GeneratorCodec@{ shape: rectangle, label: "ffcodec.py" }
+    FamilyFraud.GeneratorPack@{ shape: rectangle, label: "ffpack.py" }
+    FamilyFraud.GeneratorMusic@{ shape: rectangle, label: "ffmusic.py" }
+    FamilyFraud.GeneratorSound@{ shape: rectangle, label: "ffsound.py" }
+  end
+  Emulator@{ shape: rectangle, label: "Émulateur" }
+  Game@{ shape: disk, label: "Copie du jeu" }
+  ThemeFolder@{ shape: disk, label: "Dossier de thème" }
+  CustomRom@{ shape: disk, label: "ROM personnalisée" }
+  Author -. "`demande un thème`" .-> FamilyFraud.ThemeSkill
+  Author -. "`demande des questions`" .-> FamilyFraud.BankSkill
+  FamilyFraud.BankSkill -. "`écrit`" .-> FamilyFraud.Banks
+  FamilyFraud.ThemeSkill -. "`écrit`" .-> FamilyFraud.Themes
+  FamilyFraud.ThemeSkill -. "`cite T1 à T6`" .-> FamilyFraud.Guides
+  FamilyFraud.BankSkill -. "`cite C1 à C6`" .-> FamilyFraud.Guides
+  Author -. "`lance check, build,
+extract, preview`" .-> FamilyFraud.GeneratorCli
+  FamilyFraud.ThemeSkill -. "`lance check, build, preview`" .-> FamilyFraud.GeneratorCli
+  FamilyFraud.BankSkill -. "`lance check`" .-> FamilyFraud.GeneratorCli
+  FamilyFraud.GeneratorCli -. "`valide, fusionne les questions`" .-> FamilyFraud.Banks
+  FamilyFraud.GeneratorCli -. "`valide, fabrique`" .-> FamilyFraud.Themes
+  FamilyFraud.GeneratorCli -. "`imprime`" .-> FamilyFraud.Schemas
+  FamilyFraud.GeneratorCli -. "`lit`" .-> Game
+  FamilyFraud.GeneratorCli -. "`lit (build), écrit (extract)`" .-> ThemeFolder
+  FamilyFraud.GeneratorCli -. "`écrit (build)`" .-> CustomRom
+  FamilyFraud.GeneratorState -. "`lit et modifie les
+sauvegardes d'ares`" .-> Emulator
+  FamilyFraud.GeneratorCli -. "`questions`" .-> FamilyFraud.GeneratorCodec
+  FamilyFraud.GeneratorCli -. "`images`" .-> FamilyFraud.GeneratorPack
+  FamilyFraud.GeneratorCli -. "`partitions`" .-> FamilyFraud.GeneratorMusic
+  FamilyFraud.GeneratorCli -. "`échantillons`" .-> FamilyFraud.GeneratorSound
+  FamilyFraud.GeneratorState -. "`lit les images et les couleurs`" .-> FamilyFraud.GeneratorCli
+  FamilyFraud.GeneratorState -. "`décompacte`" .-> FamilyFraud.GeneratorPack
+  Author -. "`écrit`" .-> ThemeFolder
+  classDef primary fill:#3b82f6,stroke:#2563eb,color:#eff6ff
+  class FamilyFraud.ThemeSkill,FamilyFraud.BankSkill,FamilyFraud.GeneratorState,FamilyFraud.Guides,Emulator,FamilyFraud.GeneratorCli,FamilyFraud.Banks,FamilyFraud.Themes,FamilyFraud.Schemas,Game,ThemeFolder,CustomRom,FamilyFraud.GeneratorCodec,FamilyFraud.GeneratorPack,FamilyFraud.GeneratorMusic,FamilyFraud.GeneratorSound primary
+  linkStyle 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22 stroke:#8D8D8D,stroke-dasharray:8 4
 ```
 
 | Brique | Rôle | Interface |
