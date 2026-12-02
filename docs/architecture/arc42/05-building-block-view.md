@@ -2,17 +2,7 @@
 
 L'architecture est monolithique (ADR-0003) : un programme et un module par format du jeu.
 
-```mermaid
-flowchart TB
-  cli["familyfraud.py<br/>commandes build, extract, selftest, check, schema, look, preview, similar<br/>modèle du thème, un patch_* par élément"]
-  codec["ffcodec.py<br/>banque de questions"]
-  pack["ffpack.py<br/>images compactées"]
-  music["ffmusic.py<br/>partitions"]
-  sound["ffsound.py<br/>échantillons BRR, WAV"]
-  state["ffstate.py<br/>lecture des sauvegardes d'ares"]
-  cli --> codec & pack & music & sound
-  state --> cli
-```
+Le schéma est la vue `briques` du modèle LikeC4, [`docs/architecture/model/family-fraud.c4`](../model/family-fraud.c4). Pour l'afficher : `npx likec4@1.61.1 start docs/architecture/model`. GitHub ne lit pas les fichiers `.c4` (ADR-0009 local).
 
 | Brique | Rôle | Interface |
 |---|---|---|

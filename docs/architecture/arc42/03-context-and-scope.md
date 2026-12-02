@@ -1,15 +1,6 @@
 # 3. Contexte et périmètre
 
-```mermaid
-flowchart LR
-  auteur([Auteur d'un thème]) -- écrit --> theme[(Dossier de thème<br/>theme.json, PNG, MIDI, WAV)]
-  rom[(Sa copie du jeu<br/>Family Feud USA .sfc)] --> ff[Family Fraud<br/>generator/familyfraud.py]
-  theme --> ff
-  ff -- build --> out[(ROM personnalisée .sfc)]
-  ff -- extract --> theme
-  out --> emu[Émulateur<br/>ares]
-  joueurs([Joueurs]) -- jouent --> emu
-```
+Le schéma est la vue `contexte` du modèle LikeC4, [`docs/architecture/model/family-fraud.c4`](../model/family-fraud.c4). Pour l'afficher : `npx likec4@1.61.1 start docs/architecture/model`. GitHub ne lit pas les fichiers `.c4` (ADR-0009 local).
 
 | Voisin | Ce qui passe |
 |---|---|

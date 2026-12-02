@@ -2,20 +2,7 @@
 
 Rien n'est déployé (ADR-0012, ADR-0027). L'outil tourne là où on le clone.
 
-```mermaid
-flowchart LR
-  subgraph poste["Poste de l'auteur d'un thème"]
-    uv[uv et Python 3.12+] --> ff[familyfraud.py]
-    jeu[(Sa copie du jeu)] --> ff
-    ff --> sfc[(ROM fabriquée)] --> ares[Émulateur]
-  end
-  subgraph github["GitHub, constructions-incongrues/family-fraud"]
-    ci[ci : test, audit, scan]
-    codeql[codeql]
-    release[release : release-please, inventaire CycloneDX]
-  end
-  poste -- pull request --> github
-```
+Le schéma est la vue `deploiement` du modèle LikeC4, [`docs/architecture/model/family-fraud.c4`](../model/family-fraud.c4). Pour l'afficher : `npx likec4@1.61.1 start docs/architecture/model`. GitHub ne lit pas les fichiers `.c4` (ADR-0009 local).
 
 | Nœud | Contenu | Remarque |
 |---|---|---|

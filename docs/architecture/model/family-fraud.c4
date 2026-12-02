@@ -1,0 +1,164 @@
+// Architecture model of Family Fraud (local ADR-0009).
+// Views used by arc42: contexte (section 3), briques (section 5), deploiement (section 7).
+// Open with: npx likec4 start docs/architecture/model
+
+specification {
+  element person {
+    style {
+      shape person
+    }
+  }
+  element system
+  element container
+  element component
+  element file {
+    style {
+      shape storage
+    }
+  }
+  element document {
+    style {
+      shape document
+    }
+  }
+
+  deploymentNode environment
+  deploymentNode machine
+}
+
+model {
+  author = person "Auteur d'un thème" {
+    description "Écrit le dossier de thème ; lit les messages de check et de build."
+  }
+  players = person 'Joueurs'
+
+  game = file 'Copie du jeu' {
+    description "Family Feud USA, .sfc. Lue, jamais modifiée sur place."
+  }
+  themeFolder = file 'Dossier de thème' {
+    description 'theme.json, PNG, MIDI, WAV'
+  }
+  customRom = file 'ROM personnalisée' {
+    description "Écrite par build ; reste chez son auteur."
+  }
+  emulator = system 'Émulateur' {
+    description 'Hors périmètre : seul ares a été essayé.'
+  }
+
+  familyFraud = system 'Family Fraud' {
+    description "Générateur qui transforme une copie de Family Feud (SNES, 1993) en version personnalisée."
+
+    generator = container 'Générateur' {
+      description 'generator/, Python 3.12+ ; seule dépendance : pydantic.'
+
+      cli = component 'familyfraud.py' {
+        description "Commandes build, extract, selftest, check, schema, look, preview, similar ; modèle du thème, un patch_* par élément, mini-assembleur 65816. Deux tiers du code."
+      }
+      codec = component 'ffcodec.py' {
+        description "Banque de questions : encode, décode, table de jetons, somme de contrôle."
+      }
+      pack = component 'ffpack.py' {
+        description 'Décompacte et compacte un bloc compacté.'
+      }
+      music = component 'ffmusic.py' {
+        description 'Lit la table des chansons et leurs motifs.'
+      }
+      sound = component 'ffsound.py' {
+        description 'Codec BRR, WAV, réimplantation des échantillons.'
+      }
+      state = component 'ffstate.py' {
+        description "Outil d'étude : lit et modifie une sauvegarde d'ares. Ne sert pas à fabriquer."
+      }
+    }
+
+    banks = file 'Banques de questions' {
+      description 'banks/<langue>/*.json, sous licence CC BY-SA 4.0 ; format décrit par bank.schema.json.'
+    }
+    themes = file 'Thèmes du dépôt' {
+      description 'themes/fraud, themes/breizh ; format décrit par theme.schema.json.'
+    }
+    schemas = file 'Schémas JSON' {
+      description 'theme.schema.json, bank.schema.json, imprimés par la commande schema.'
+    }
+    guides = document 'Guides' {
+      description 'banks/GUIDE.md (C1 à C6), themes/GUIDE.md (T1 à T6).'
+    }
+    themeSkill = container 'Skill theme-curation' {
+      description "Créer, relire et essayer en jeu un thème ; relire une pull request de thème."
+    }
+    bankSkill = container 'Skill bank-curation' {
+      description "Écrire et relire des questions ; relire une pull request de banque. Ne touche pas au générateur."
+    }
+  }
+
+  author -> themeFolder 'écrit'
+  author -> cli 'lance check, build, extract, preview'
+  author -> themeSkill 'demande un thème'
+  author -> bankSkill 'demande des questions'
+  players -> emulator 'jouent'
+
+  cli -> game 'lit'
+  cli -> themeFolder 'lit (build), écrit (extract)'
+  cli -> customRom 'écrit (build)'
+  cli -> banks 'valide, fusionne les questions'
+  cli -> themes 'valide, fabrique'
+  cli -> schemas 'imprime'
+  cli -> codec 'questions'
+  cli -> pack 'images'
+  cli -> music 'partitions'
+  cli -> sound 'échantillons'
+  state -> cli 'lit les images et les couleurs'
+  state -> pack 'décompacte'
+  state -> emulator "lit et modifie les sauvegardes d'ares"
+  emulator -> customRom 'charge'
+
+  themeSkill -> cli 'lance check, build, preview'
+  themeSkill -> guides 'cite T1 à T6'
+  themeSkill -> themes 'écrit'
+  bankSkill -> cli 'lance check'
+  bankSkill -> guides 'cite C1 à C6'
+  bankSkill -> banks 'écrit'
+}
+
+deployment {
+  environment workstation "Poste de l'auteur d'un thème" {
+    description "Le dépôt cloné, la copie du jeu, mise pour les outils de contrôle, les crochets .githooks. Seul endroit où le jeu existe."
+    machine python 'uv et Python 3.12+' {
+      instanceOf familyFraud.generator
+    }
+    instanceOf game
+    instanceOf customRom
+    instanceOf emulator
+  }
+  environment github 'GitHub, constructions-incongrues/family-fraud' {
+    description "Jamais de ROM, ni de contenu extrait."
+    machine ci 'ci' {
+      description "test, audit, scan ; selftest n'y tourne pas."
+    }
+    machine codeql 'codeql' {
+      description 'Recherche de failles.'
+    }
+    machine release 'release' {
+      description "release-please, inventaire CycloneDX ; publie le code source et l'inventaire dans les versions GitHub."
+    }
+  }
+  workstation -> github 'pull request'
+}
+
+views {
+  view contexte {
+    title 'Contexte et périmètre'
+    include author, players, game, themeFolder, customRom, emulator, familyFraud
+  }
+
+  view briques of familyFraud {
+    title 'Vue en briques'
+    include *, familyFraud.generator.*, author
+    exclude familyFraud.generator
+  }
+
+  deployment view deploiement {
+    title 'Vue de déploiement'
+    include workstation, workstation.**, github, github.ci, github.codeql, github.release
+  }
+}
