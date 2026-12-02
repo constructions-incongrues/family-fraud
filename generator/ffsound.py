@@ -68,7 +68,7 @@ def read_wav(path):
     """-> 16-bit mono samples; stereo is mixed down, 8-bit widened; the rate is taken as is"""
     with wave.open(path, 'rb') as w:
         ch, width, n = w.getnchannels(), w.getsampwidth(), w.getnframes(); raw = w.readframes(n)
-    assert width in (1, 2), 'WAV must be 8 or 16 bit'
+    assert width in (1, 2), 'le WAV doit être en 8 ou 16 bits'
     vals = [(b - 128) << 8 for b in raw] if width == 1 else list(struct.unpack('<%dh' % (len(raw) // 2), raw))
     return [sum(vals[i:i+ch]) // ch for i in range(0, len(vals), ch)]
 
@@ -81,7 +81,7 @@ def rebuild(rom, orig, new):
             blocks = (len(new[k]) + 15) // 16
             loop = None if loop is None else min(blocks - 1, round(loop * blocks / (len(brr) // 9)))
             brr = encode(new[k], loop)
-        assert pos + len(brr) + 9 <= AREA_END, 'sounds too long: sample %d does not fit (%d bytes over)' % (k, pos + len(brr) + 9 - AREA_END)
+        assert pos + len(brr) + 9 <= AREA_END, 'sons trop longs : l\'enregistrement %d ne tient pas (%d octets de trop)' % (k, pos + len(brr) + 9 - AREA_END)
         rom[pos:pos + len(brr)] = brr; rom[pos + len(brr):pos + len(brr) + 9] = bytes(9)
         entries.append((pos - BASE, pos - BASE + 9 * (loop or 0))); pos += len(brr) + 9
     for k, (s, l) in enumerate(entries):

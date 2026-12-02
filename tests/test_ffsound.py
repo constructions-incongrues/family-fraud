@@ -47,7 +47,7 @@ def test_read_wav_mixes_stereo_and_widens_8_bit(tmp_path):
 def test_read_wav_refuses_24_bit(tmp_path):
     with wave.open(str(tmp_path / "c.wav"), "wb") as w:
         w.setnchannels(1); w.setsampwidth(3); w.setframerate(8000); w.writeframes(bytes(6))
-    with pytest.raises(AssertionError, match="8 or 16 bit"):
+    with pytest.raises(AssertionError, match="8 ou 16 bits"):
         S.read_wav(str(tmp_path / "c.wav"))
 
 
@@ -92,5 +92,5 @@ def test_rebuild_replaces_a_sample_and_keeps_its_loop_proportion():
 def test_rebuild_refuses_sounds_that_do_not_fit(monkeypatch):
     rom, _, _ = two_samples()
     monkeypatch.setattr(S, "AREA_END", S.FIRST + 50)
-    with pytest.raises(AssertionError, match="sounds too long"):
+    with pytest.raises(AssertionError, match="sons trop longs"):
         S.rebuild(bytearray(rom), rom, {})

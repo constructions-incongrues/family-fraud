@@ -31,13 +31,13 @@ def test_a_credited_file_is_accepted(tmp_path):
 
 
 def test_a_credit_for_no_file_is_refused(tmp_path):
-    with pytest.raises(SystemExit, match="credits: ancien.png: no file of the theme has this name"):
+    with pytest.raises(SystemExit, match="credits : ancien.png : aucun fichier du thème ne porte ce nom"):
         G.read_theme(theme(tmp_path, ["logo.png"], logo="logo.png", credits={"ancien.png": CREDIT}))
 
 
 def test_a_model_made_file_names_its_model(tmp_path):
     bad = dict(CREDIT, made="modèle", source="")
-    with pytest.raises(SystemExit, match="credits.logo.png: .*name the model in source"):
+    with pytest.raises(SystemExit, match="credits.logo.png : .*nommez le modèle dans source"):
         G.read_theme(theme(tmp_path, ["logo.png"], logo="logo.png", credits={"logo.png": bad}))
 
 
@@ -48,7 +48,7 @@ def test_an_unknown_way_of_making_is_refused(tmp_path):
 
 def test_family_names_over_49_letters_are_refused(tmp_path):
     long = ["DUPONTELLE", "MARTINEZ", "LEROYALE", "MOREAU", "PETIT", "ROUX", "FAURE", "GIRARD"]   # 52 letters
-    with pytest.raises(SystemExit, match="family_names: 52 letters in all, 3 more than the 49 the game holds"):
+    with pytest.raises(SystemExit, match="family_names : 52 lettres en tout, 3 de plus que les 49 que le jeu peut tenir"):
         G.read_theme(theme(tmp_path, family_names=long))
     G.read_theme(theme(tmp_path, family_names=NAMES))
 
@@ -56,7 +56,7 @@ def test_family_names_over_49_letters_are_refused(tmp_path):
 def test_an_unreadable_midi_is_refused(tmp_path):
     d = theme(tmp_path, music={"13": "tune.mid"})
     (tmp_path / "t" / "tune.mid").write_bytes(b"not a midi file")
-    with pytest.raises(SystemExit, match="tune.mid: not a MIDI file the generator can read"):
+    with pytest.raises(SystemExit, match="tune.mid : pas un fichier MIDI que le générateur sait lire"):
         G.read_theme(d)
 
 
@@ -70,7 +70,7 @@ def test_sounds_longer_than_the_whole_sample_area_are_refused(tmp_path):
     d = theme(tmp_path, sounds={"3": "big.wav"})
     room = S.AREA_END - S.BASE
     wav(tmp_path / "t" / "big.wav", (room // 9 + 1) * 16)
-    with pytest.raises(SystemExit, match="sounds: .* bytes once encoded, more than the %d the game holds" % room):
+    with pytest.raises(SystemExit, match="sounds : .* octets une fois encodés, plus que les %d que le jeu réserve" % room):
         G.read_theme(d)
     wav(tmp_path / "t" / "big.wav", 1600)
     G.read_theme(d)

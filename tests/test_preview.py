@@ -71,7 +71,7 @@ def test_logo_and_sign_from_pictures_and_from_character_grids(tmp_path):
 def test_a_theme_without_pictures_previews_nothing(tmp_path, capsys):
     d = theme(tmp_path)
     G.preview(d, str(tmp_path / "out"))
-    assert "nothing to preview" in capsys.readouterr().out
+    assert "rien à prévisualiser" in capsys.readouterr().out
     assert not os.path.exists(tmp_path / "out") or not os.listdir(tmp_path / "out")
 
 
@@ -90,7 +90,7 @@ def test_with_the_rom_a_folder_tracked_by_git_is_refused(tmp_path):
     repo = tmp_path / "repo"; repo.mkdir()
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
     d = theme(tmp_path, settings={"family_colours": "name"})
-    with pytest.raises(SystemExit, match="tracked by git"):
+    with pytest.raises(SystemExit, match="suivi par git"):
         G.preview(d, str(repo / "out"), game)
     (repo / ".gitignore").write_text("out/\n")
     G.preview(d, str(repo / "out"), game)
