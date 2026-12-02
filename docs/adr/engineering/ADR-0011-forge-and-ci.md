@@ -3,13 +3,14 @@ adr: ADR-0011
 slug: forge-and-ci
 title: Forge and continuous integration
 status: accepted
-revision: 5
+revision: 6
 date: 2026-11-28
 authors: [Tristan Rivoallan]
 supersedes: []
 check: npx --no-install ontrack-engineering-check ADR-0011
 traits:
   forge:
+    vendor: github
     gate: blocking
     audit: zizmor
     integration: queue
@@ -33,10 +34,13 @@ Accepted
 
 ## Context
 
-ontrack-engineering assumes **GitHub** as the forge: pull requests, GitHub Actions
-workflows in `.github/workflows/`, secrets in repository or environment
-settings, and branch protection in rulesets. A repository on another forge
-rules this ADR `rejected` and names its forge in the reason.
+ontrack-engineering describes two forges, and `forge.vendor` says which one
+the repository is on. **GitHub** is the one its other ADRs speak of: pull
+requests, GitHub Actions workflows in `.github/workflows/`, secrets in
+repository or environment settings, and branch protection in rulesets.
+**GitLab** means self-managed Community Edition (CE): what it fixes there is
+below, and the paid tiers and gitlab.com are not covered. A repository on
+another forge rules this ADR `rejected` and names its forge in the reason.
 
 While the key is empty, an agent opening a pull request does not know
 whether a red pipeline **blocks the merge** or only **reports**. It either
@@ -77,12 +81,14 @@ model ([ADR-0009](ADR-0009-branching.md)), the delivery
 
 | Key | Recommended value | Reason |
 | --- | --- | --- |
+| `forge.vendor` | the forge the repository is on | an agent on GitLab that reads `gh` and rulesets here looks for settings that do not exist. An absent key reads as `github` |
 | `forge.gate` | `blocking` | a check that prevents nothing is not a check, it is a report. Make it real with a ruleset that requires the pipeline's checks on the default branch |
 | `forge.audit` | `zizmor` | it reads workflows for what this ADR's rules forbid: a movable action reference, `pull_request_target`, a template expanded into `run:`, permissions wider than a job needs. actionlint checks that a workflow parses, not that it is safe |
 | `forge.integration` | `queue` when an organization owns the repository, `up-to-date` otherwise | either one makes the default branch hold exactly what a pipeline ran on. A queue does it without asking anyone to update a branch. GitHub offers merge queues only to public repositories owned by an organization, and to private ones on GitHub Enterprise Cloud, so a repository owned by a user rules `up-to-date` |
 
 `none` is how a repository says it has no pipeline at all: keep `traits:`
-and write `none`. `rejected` has one use only, a forge other than GitHub.
+and write `none`. `rejected` has one use only, a forge other than GitHub and
+self-managed GitLab CE.
 
 Who reviews a change to this repository, and who merges it, is
 [ADR-0022](ADR-0022-review-and-merge.md)'s convention: `review.by`.
@@ -173,8 +179,41 @@ inside a queue. Code scanning's own documentation asks for the
 `merge_group` trigger, which rule 1 for `queue` gives. ontrack-engineering
 has not observed the rule's behaviour in a queue.
 
+**What ontrack-engineering fixes with `forge.vendor: gitlab`.** The five rules
+above hold. Read merge request for pull request, a job of `.gitlab-ci.yml`
+for a workflow job, and protected branch for ruleset. Where this ADR says
+GitHub, this section replaces it. Measured on a disposable GitLab CE 19.6.2
+on 2026-11-30, through its API and `git push`, not through its web interface:
+
+1. **`blocking` is two settings**, in the project's merge checks: "Pipelines
+   must succeed" on, and "Skipped pipelines are considered successful" off.
+   A red pipeline, a skipped one, and a merge request that deletes
+   `.gitlab-ci.yml` are then refused, to a Maintainer too. With the second
+   setting on, a `[skip ci]` commit is enough to make it mergeable.
+2. **`up-to-date` is the fast-forward or semi-linear merge method**, with
+   automatic rebase before merge **off**. Either method refuses a branch
+   behind its target. With automatic rebase on, the merge goes through and
+   no new pipeline runs: the default branch holds what nothing tested.
+3. **`queue` is not available**: merge trains are a paid feature, and the
+   API of CE answers `404` for them.
+4. **`forge.audit: zizmor` is not available**: zizmor reads GitHub Actions
+   workflows. Write another tool, or `none`.
+5. **Deploy variables are protected.** An agent that pushes a branch runs
+   jobs on it. A job on an unprotected branch receives the variables that
+   are not protected, and does not receive the others.
+
+Rule 3 pins an image by digest, and whatever `.gitlab-ci.yml` includes from
+another project by commit SHA. **Not measured:** these settings
+on any other instance, a group or an instance rule above the project, what a
+merge request from a fork receives (rule 5 stays with review), and merge
+methods other than these two.
+
+A job has **no `origin/HEAD`, and no `origin/main` either**: its checkout
+holds only the branch under test. A check that compares with the default
+branch (ADR-0006, ADR-0015) fetches it first, as ADR-0015 shows.
+
 **Secrets are named, never given.** An agent produces the list of secret
-*names* a workflow needs; a person sets the values on GitHub. A token, a
+*names* a workflow needs; a person sets the values on the forge. A token, a
 password or a kubeconfig never goes into a change, a commit or a reply to
 the agent.
 
@@ -216,7 +255,7 @@ to the job log, with three known causes: a policy refused the manifest (fix
 the manifest, not the policy), a secret is missing (set it, named as
 listed), an image is not found (check it was pushed and matches the pin).
 
-**Ruling.** The recommendation is adopted as is: `blocking`, `zizmor`, and `queue` since the organisation Constructions Incongrues owns the repository.
+**Ruling.** The recommendation is adopted as is: `github` (revision 6, the repository is on github.com), `blocking`, `zizmor`, and `queue` since the organisation Constructions Incongrues owns the repository.
 
 **Not followed yet on the day of this ruling.** The repository has no file under `.github/workflows/`, and GitHub reports no ruleset (`gh api repos/constructions-incongrues/family-fraud/rulesets` returns `[]`). Still to do: the workflows, a ruleset that requires their checks on `main`, and the merge queue.
 
@@ -301,6 +340,12 @@ the check still passes, which is the silent bypass the rules above forbid.
 Rule `rejected` and name the forge. The five rules then no longer apply
 from here; copy those you keep into your own ADR.
 
+### GitLab as a forge to reject
+
+What this ADR asked of a GitLab repository until revision 5. It lost the five
+rules, which hold on any forge, and left an agent unable to know whether a
+red pipeline blocks the merge.
+
 ## References
 
 - Suggested skills: `setup` from `actionlint@melodic-software`, to install and wire actionlint.
@@ -313,6 +358,7 @@ from here; copy those you keep into your own ADR.
 
 | Key | What it holds | Allowed values |
 | --- | --- | --- |
+| `forge.vendor` | the forge the repository is on | `github`, `gitlab` (self-managed CE); absent reads as `github` |
 | `forge.gate` | what a red pipeline prevents | `blocking` (nothing merges on red), `informative` (it reports, review decides), `none` (no pipeline) |
 | `forge.audit` | what reads the workflows for what the rules forbid | `zizmor`, another named tool, or `none` |
 | `forge.integration` | what is tested before a pull request lands on the default branch | `queue` (a merge queue), `up-to-date` (the branch must contain the default branch's tip), `none` (the pull request's own run only) |
@@ -373,7 +419,8 @@ then check that each hit is bound to the default branch through `on:` and
   elsewhere, environment protections and rulesets.
 - A job that publishes Pages, for example, is a false positive.
 
-**An empty key is not a value**: both are required. The value is
+**An empty key is not a value**: every key written is required, and only
+`forge.vendor` may be absent. The value is
 written in this file and nowhere else; whoever needs it links here. See
 ADR-0001 for the check command.
 
@@ -384,3 +431,4 @@ a repository that already ruled must rule on again.
 - Revision 3: a new key, `forge.review` (`peer`, `author` or `agent`, recommended `peer`), which says who can accept a change, and what `author` leaves beside each value of `forge.gate`. Rule on `forge.review`; nothing else to rule on again.
 - Revision 4: `forge.review` moves to [ADR-0022](ADR-0022-review-and-merge.md) as `review.by`, with what it leaves beside each value of `forge.gate`. Rule on `review.by` there, then delete `forge.review` from this file: the check fails while it remains.
 - Revision 5: a new key, `forge.integration` (`queue`, `up-to-date` or `none`; recommended `queue` when an organization owns the repository, `up-to-date` otherwise), and what each value fixes. Rule on `forge.integration`; nothing else to rule on again.
+- Revision 6: a new key, `forge.vendor` (`github` or `gitlab`), and what each value of the other keys means on self-managed GitLab CE. An absent key reads as `github`: a repository on GitHub has nothing to rule on. A repository that ruled this ADR `rejected` because its forge is GitLab may rule it again, with `forge.vendor: gitlab`.

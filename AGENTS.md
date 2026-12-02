@@ -84,6 +84,7 @@ branching:
 
 ```yaml
 forge:
+  vendor: github
   gate: blocking
   audit: zizmor
   integration: queue

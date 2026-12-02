@@ -3,7 +3,7 @@ adr: ADR-0001
 slug: record-architecture-decisions
 title: Record architecture decisions
 status: accepted
-revision: 4
+revision: 5
 date: 2026-11-14
 authors: [Tristan Rivoallan]
 supersedes: []
@@ -60,8 +60,11 @@ the others.
 
 **2. ontrack-engineering ADRs are named `ADR-NNNN-slug.md`** and numbered without
 gaps. ontrack imports them into `docs/adr/trivoallan/`. The ADRs your
-repository writes for itself live in `docs/adr/`, outside that directory,
-with their own numbering.
+repository writes for itself live in `docs/adr/local/`, with their own
+numbering: ontrack names them `local/<name>`, so the path matches the name,
+and `ADR-0003` never means two files in one directory. This ADR's `check:`
+line fails on an ADR file placed directly in `docs/adr/` and prints the
+`git mv` that moves it.
 
 **3. The frontmatter is the machine source.**
 
@@ -149,7 +152,7 @@ that would come, and `ontrack apply` reports it `synced` and writes that
 line, nothing else. Read the line at `plan`, before `apply` writes it.
 
 **9. If ontrack-engineering proposes the wrong convention,** write your own ADR in
-`docs/adr/`, cite the ontrack-engineering ADR you depart from, and say how. It does
+`docs/adr/local/`, cite the ontrack-engineering ADR you depart from, and say how. It does
 not depend on any network: the record lives where the decision applies.
 
 ## Consequences
@@ -214,3 +217,4 @@ a repository that already ruled must rule on again.
 - Revision 2: rule 4's freeze applies to a repository's ruling, and ontrack-engineering changes the ADRs it ships only through `revision`; a `Suggested skills` line changes no revision. No key changed: nothing to rule on again.
 - Revision 3: rule 8 describes `check:` lines, rule 4 lets a ruled ADR receive one, and rule 6 says a `check:` line and its scripts change no revision. No key changed: nothing to rule on again.
 - Revision 4: rule 7 runs the schema through this ADR's `check:` line, which refuses a half-ruled ADR, in place of a command typed by hand after copying `.mdschema.yml`. No key changed: nothing to rule on again.
+- Revision 5: rule 2 puts the repository's own ADRs in `docs/adr/local/`, and this ADR's check fails on an ADR file directly in `docs/adr/`. No key changed: move any `docs/adr/ADR-*.md` into `docs/adr/local/` with the `git mv` the check prints, and fix the links to those files in the same commit.
