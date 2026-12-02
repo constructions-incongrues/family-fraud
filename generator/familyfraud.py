@@ -1,50 +1,66 @@
 """Family Fraud generator: turn the original Family Feud SNES ROM into a themed one, and back into editable files.
 
-  familyfraud.py extract  ORIGINAL.sfc THEME_DIR       write the ROM's questions, texts, music and screens as editable files
-  familyfraud.py build    THEME_DIR ORIGINAL.sfc OUT.sfc
-  familyfraud.py selftest ORIGINAL.sfc                 extract, rebuild, compare
-  familyfraud.py check    THEME_DIR | BANK.json        validate a theme or a question bank without the ROM
-  familyfraud.py schema   [bank]                       print the JSON Schema of theme.json, or of a bank
-  familyfraud.py look     NAME ORIGINAL.sfc OUT.png    draw a family line-up in the colours drawn from NAME
-  familyfraud.py preview  THEME_DIR OUT_DIR [ORIGINAL.sfc]   what the game will draw from the theme's pictures
-  familyfraud.py similar  WORD...                     how many original questions share 2+ of these English words
-
-THEME_DIR/theme.json (every key optional; a value may be inline data or the name of a JSON file beside it):
-  "questions": {"main": [...], "fast_money": [...]}  each {"q": "CITEZ ...", "answers": [["RAT", 40], ["GOELAND/MOUETTE", 10]]}
-               "/" separates accepted variants; up to 1536 and 512 questions, fewer are repeated. Questions may use
-               É È Ê À Ç Ù Â Î Ô Û (other accents and all accents in answers are dropped)
-               (the original lists fast-money answers alphabetically rather than by points; unsorted is untested)
-  "settings":  {"answer_seconds": 45, "main_theme": true, "think_music": true, "timer": true, "bullseye_round": true}
-               time allowed to type an answer, and the option menu's starting positions
-  "family_names": ["DUPONT", ...]   the eight names the computer's family can take; 49 letters in all, ten per name
-  "texts":     {"0x04c8a": "NEW TEXT"}   interface text by ROM offset (see an extracted texts.json); same length or shorter
-  "screens":   {"studio": "screens/studio.png"}   a background layer as a 256x256 picture (studio, options, question,
-               family); edit an extracted one. Only the cells you change are redrawn, with the layer's existing colours.
-  "palettes":  "palettes.json"   the colours, 16 per row as "#rrggbb", grouped by screen (see an extracted one)
-  "tiles":     {"font_game": "tiles/font_game.png"}   tile sheets for what has no fixed picture: game_tiles_1 and _2
-               (answer board, big letters, families drawn as background), question_frames, title_coin, the three
-               fonts, the four family line-ups, the host. Sheets mixing several palettes show approximate colours.
-  "sign":  "sign.png"   second word of the studio sign, shrunk to 32x8; anything not background is ink
-  "logo":  "logo.png"   face-on lettering of the spinning title coin, shrunk to 119x66; dark = the coin's blue face (fill an
-               oval behind the letters, or the coin loses its face and stray tiles show), light = ink
-               PNG background = its transparent pixels, or failing that the top-left pixel's colour. A .txt character grid
-               also works (sign: . # +   logo: . o + #).
-  "contestants": ["left.png", "right.png"]   the family answering on the left and the one on the right, beside
-               the question; each shrunk to 32x64 with its own 15 colours; one name = same picture on both sides
-  "families":  [["a.png", "b.png", "c.png", "d.png", "e.png"]]   1 to 4 families of five portraits, left to right;
-               the n-th replaces the n-th family Select offers, on the line-up and at the face-off; poses stay still.
-               Each family shares 15 colours. Not with "contestants".
-  "sounds":    {"3": "sounds/03.wav"}   an instrument's recording as a mono WAV; keep the original's pitch and
-               32 kHz rate. The 23 recordings share about 46 KB (a few tenths of a second each).
-  "instruments": "instruments.json"   the 58 instruments: which recording each uses, plus settings not yet decoded
-  "music": {"13": "tune.mid", "14": "C4 D4 E4:2 R G4:.5"}   song number -> a MIDI file, or a one-voice melody
-               (NOTE[:quarters], R = rest). An extracted MIDI goes back track for track; any other MIDI has its
-               voices spread over the song's instruments, highest first, drums ignored.
+The command-line help below is user documentation, so it is in French (ADR-0002).
 """
 import json, os, re, statistics, struct, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ffcodec as F
 import ffmusic as M
+
+USAGE = """Générateur Family Fraud : transforme le jeu Family Feud d'origine (Super Nintendo) en une version à thème,
+et le jeu en fichiers modifiables.
+
+  familyfraud.py extract  ORIGINE.sfc DOSSIER_THEME    écrit questions, textes, musiques et décors du jeu en fichiers modifiables
+  familyfraud.py build    DOSSIER_THEME ORIGINE.sfc SORTIE.sfc
+  familyfraud.py selftest ORIGINE.sfc                  extrait, refabrique, compare
+  familyfraud.py check    DOSSIER_THEME | BANQUE.json  vérifie un thème ou une banque de questions, sans la ROM
+  familyfraud.py schema   [bank]                       affiche le schéma JSON de theme.json, ou d'une banque
+  familyfraud.py look     NOM ORIGINE.sfc SORTIE.png   dessine une famille dans les couleurs tirées de NOM
+  familyfraud.py preview  DOSSIER_THEME DOSSIER_SORTIE [ORIGINE.sfc]   ce que le jeu fera des images du thème
+  familyfraud.py similar  MOT...                       combien de questions d'origine ont 2 de ces mots anglais ou plus
+
+DOSSIER_THEME/theme.json (toutes les clés sont facultatives ; une valeur peut être écrite sur place ou nommer un
+fichier JSON posé à côté) :
+  "questions": {"main": [...], "fast_money": [...]}  chacune {"q": "CITEZ ...", "answers": [["RAT", 40], ["GOELAND/MOUETTE", 10]]}
+               "/" sépare les formes acceptées ; jusqu'à 1536 et 512 questions, s'il en manque elles reviennent.
+               Les questions acceptent É È Ê À Ç Ù Â Î Ô Û (les autres accents, et tous ceux des réponses, sont retirés).
+               (le jeu d'origine range les réponses du Fast Money par ordre alphabétique et non par points ; un autre
+               ordre n'a pas été essayé)
+  "settings":  {"answer_seconds": 45, "main_theme": true, "think_music": true, "timer": true, "bullseye_round": true}
+               le temps laissé pour taper une réponse, et les positions de départ du menu des options
+  "family_names": ["DUPONT", ...]   les huit noms que peut prendre la famille de l'ordinateur ; 49 lettres en tout,
+               dix par nom
+  "texts":     {"0x04c8a": "NOUVEAU TEXTE"}   textes d'interface, par adresse dans la ROM (voir le texts.json
+               extrait) ; même longueur ou plus court
+  "screens":   {"studio": "screens/studio.png"}   un plan de décor en image 256x256 (studio, options, question,
+               family) ; partez de celui qui a été extrait. Seules les cases modifiées sont redessinées, avec les
+               couleurs déjà présentes sur ce plan.
+  "palettes":  "palettes.json"   les couleurs, 16 par rangée en "#rrggbb", regroupées par écran (voir celui qui a été
+               extrait)
+  "tiles":     {"font_game": "tiles/font_game.png"}   planches de ce qui n'a pas d'image fixe : game_tiles_1 et _2
+               (tableau des réponses, grandes lettres, familles dessinées en décor), question_frames, title_coin,
+               les trois polices, les rangées des quatre familles, l'animateur. Les couleurs d'une planche qui mêle
+               plusieurs palettes sont approximatives.
+  "sign":  "sign.png"   second mot de l'enseigne du studio, réduit à 32x8 ; tout ce qui n'est pas le fond est de l'encre
+  "logo":  "logo.png"   lettrage de face de la pièce qui tourne sur l'écran titre, réduit à 119x66 ; foncé = face bleue
+               de la pièce (remplissez un ovale derrière les lettres, sinon la pièce perd sa face et des tuiles
+               parasites apparaissent), clair = encre
+               Le fond d'un PNG, ce sont ses pixels transparents, ou à défaut la couleur du pixel en haut à gauche.
+               Une grille de caractères en .txt convient aussi (sign : . # +   logo : . o + #).
+  "contestants": ["gauche.png", "droite.png"]   la famille qui répond à gauche et celle de droite, à côté de la
+               question ; chacune réduite à 32x64 avec ses 15 couleurs ; un seul nom = même image des deux côtés
+  "families":  [["a.png", "b.png", "c.png", "d.png", "e.png"]]   1 à 4 familles de cinq portraits, de gauche à
+               droite ; la n-ième remplace la n-ième famille que propose Select, dans la rangée et au face-à-face ;
+               les personnes restent immobiles. Une famille partage 15 couleurs. Pas avec "contestants".
+  "sounds":    {"3": "sounds/03.wav"}   l'enregistrement d'un instrument, en WAV mono ; gardez la hauteur de
+               l'original et 32 kHz. Les 23 enregistrements se partagent environ 46 Ko (quelques dixièmes de
+               seconde chacun).
+  "instruments": "instruments.json"   les 58 instruments : l'enregistrement de chacun, et des réglages pas encore
+               décodés
+  "music": {"13": "air.mid", "14": "C4 D4 E4:2 R G4:.5"}   numéro de morceau -> un fichier MIDI, ou une mélodie à une
+               voix (NOTE[:noires], R = silence). Un MIDI extrait revient piste pour piste ; un autre MIDI voit ses
+               voix réparties sur les instruments du morceau, la plus aiguë d'abord, percussions ignorées.
+"""
 
 # ---------------------------------------------------------------- questions
 B_THR = 0x4A59                                        # operand of "cmp #$01E6": second-series index -> bank 5 or 6
@@ -1524,4 +1540,4 @@ if __name__ == '__main__':
     elif cmd == 'preview': preview(*sys.argv[2:5])
     elif cmd == 'similar': similar(sys.argv[2:])
     elif cmd == 'schema': print(json.dumps((Bank if sys.argv[2:] == ['bank'] else Theme).model_json_schema(by_alias=True), indent=1, ensure_ascii=False))
-    else: sys.exit(__doc__)
+    else: sys.exit(USAGE)
