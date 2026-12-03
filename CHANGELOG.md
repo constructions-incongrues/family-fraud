@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.4.0](https://github.com/constructions-incongrues/family-fraud/compare/v0.3.0...v0.4.0) (2026-12-03)
+
+
+### Features
+
+* curation des banques de questions (guide, skill, revue bloquante) ([#58](https://github.com/constructions-incongrues/family-fraud/issues/58)) ([ff9164c](https://github.com/constructions-incongrues/family-fraud/commit/ff9164c6bcdf6ec49333a69f02eae010e863fdf1))
+* curation des thèmes (aperçu, crédits, skill) et thème Family Breizh ([#62](https://github.com/constructions-incongrues/family-fraud/issues/62)) ([f2680e1](https://github.com/constructions-incongrues/family-fraud/commit/f2680e199aefebb8dfdfac99e0fbc6091b8c3dcd))
+* **generator:** aide de la ligne de commande en français ([#77](https://github.com/constructions-incongrues/family-fraud/issues/77)) ([cd70b5e](https://github.com/constructions-incongrues/family-fraud/commit/cd70b5ed3b0384fcc1626526e401923c7ec2cf27))
+* **generator:** dessiner les familles du thème sur tous les écrans ([#66](https://github.com/constructions-incongrues/family-fraud/issues/66)) ([1fbb23a](https://github.com/constructions-incongrues/family-fraud/commit/1fbb23a7acb6284f5b4b5aa4ddc062529d834838))
+* **generator:** messages d'erreur et comptes rendus en français ([#78](https://github.com/constructions-incongrues/family-fraud/issues/78)) ([0a14532](https://github.com/constructions-incongrues/family-fraud/commit/0a14532319b608e37e8fe84deb333e4be79886cf))
+* skills conformes à la spécification Agent Skills (similar, keys, validation) ([#64](https://github.com/constructions-incongrues/family-fraud/issues/64)) ([1daff24](https://github.com/constructions-incongrues/family-fraud/commit/1daff241fce64bb7a29587c0d000f158c8c0cd72))
+
+
+### Bug Fixes
+
+* **generator:** portraits des familles du thème, et familles de Family Breizh ([#67](https://github.com/constructions-incongrues/family-fraud/issues/67)) ([a19ccb3](https://github.com/constructions-incongrues/family-fraud/commit/a19ccb3fdf721209651ae76794c7dcee72440594))
+
+
+### Documentation
+
+* adopter LikeC4 pour les vues d'architecture (ADR-0009 local) ([#72](https://github.com/constructions-incongrues/family-fraud/issues/72)) ([4f4d492](https://github.com/constructions-incongrues/family-fraud/commit/4f4d492cf7de88017e5ff5ebacec7a825793c10d))
+* écrire le modèle LikeC4 de l'architecture (ADR-0009 local) ([#75](https://github.com/constructions-incongrues/family-fraud/issues/75)) ([6cef27a](https://github.com/constructions-incongrues/family-fraud/commit/6cef27a2234e10722f01aebf0999e66098c57b12))
+* préfixer la description des skills par « Family Fraud : » ([#68](https://github.com/constructions-incongrues/family-fraud/issues/68)) ([c3bdb46](https://github.com/constructions-incongrues/family-fraud/commit/c3bdb46fa7c640b2beca45b9014907bc122e4c0c))
+* renuméroter l'ADR des portraits de famille en ADR-0008 ([#69](https://github.com/constructions-incongrues/family-fraud/issues/69)) ([acef64a](https://github.com/constructions-incongrues/family-fraud/commit/acef64ad3b016ff617bfd50411a01393233c00ed))
+* séparer le README des auteurs et le guide des contributeurs ([#76](https://github.com/constructions-incongrues/family-fraud/issues/76)) ([de9ba85](https://github.com/constructions-incongrues/family-fraud/commit/de9ba851cc8f43bdfc0bb2473d1fdc80efea5e52))
+
 ## [0.3.0](https://github.com/constructions-incongrues/family-fraud/compare/v0.2.0...v0.3.0) (2026-11-29)
 
 
