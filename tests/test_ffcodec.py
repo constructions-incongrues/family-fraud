@@ -52,7 +52,7 @@ def test_best_tokens_keeps_every_character_and_groups_frequent_ones():
 
 
 def test_a_character_outside_the_table_is_refused():
-    with pytest.raises(ValueError, match="unencodable"):
+    with pytest.raises(ValueError, match="impossible à coder"):
         F.encode(fake_rom(), "CITEZ UN ZOO%1@X")
 
 

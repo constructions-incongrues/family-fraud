@@ -66,7 +66,7 @@ def test_extract_questions_reads_both_series():
 
 def test_patch_questions_refuses_too_many():
     orig = question_rom()
-    with pytest.raises(AssertionError, match="too many questions"):
+    with pytest.raises(AssertionError, match="trop de questions"):
         G.patch_questions(bytearray(orig), orig, [{"q": "CITEZ UN ANIMAL QUI FOUILLE " * 4, "answers": [["RAT", 40]] * 8}] * F.N_A, "A")
 
 
@@ -97,8 +97,8 @@ def test_patch_names_then_extract_names():
     assert G.extract_names(rom) == NAMES[:-1] + ["GERARD"]
 
 
-@pytest.mark.parametrize("names, message", [(NAMES[:7], "eight names"), (["ABCDEFGHIJ"] * 8, "too long together"),
-                                            (NAMES[:7] + ["O'HARA"], "letters only")])
+@pytest.mark.parametrize("names, message", [(NAMES[:7], "huit noms"), (["ABCDEFGHIJ"] * 8, "trop longs ensemble"),
+                                            (NAMES[:7] + ["O'HARA"], "lettres seulement")])
 def test_patch_names_refuses(names, message):
     with pytest.raises(AssertionError, match=message):
         G.patch_names(bytearray(0x80000), names)
@@ -117,8 +117,8 @@ def test_find_texts_and_patch_texts():
     assert rom[0x1000:0x1012] == b"APPUYEZ" + b" " * 11
 
 
-@pytest.mark.parametrize("texts, message", [({"0x01000": "X" * 19}, "too long"), ({"0x02000": "AB"}, "no text"),
-                                            ({"0x01000": "ÉCOLE"}, "unsupported")])
+@pytest.mark.parametrize("texts, message", [({"0x01000": "X" * 19}, "trop long"), ({"0x02000": "AB"}, "pas de texte"),
+                                            ({"0x01000": "ÉCOLE"}, "caractères que le jeu ne connaît pas")])
 def test_patch_texts_refuses(texts, message):
     with pytest.raises(AssertionError, match=message):
         G.patch_texts(bytearray(text_rom()), text_rom(), texts)
@@ -157,8 +157,8 @@ def test_patch_settings_with_every_option_on_adds_no_code():
 
 
 @pytest.mark.parametrize("settings, orig, message", [
-    ({"colour": 1}, settings_rom(), "unknown settings"),
-    ({"answer_seconds": 0}, settings_rom(), "1 to 99"),
+    ({"colour": 1}, settings_rom(), "réglages inconnus"),
+    ({"answer_seconds": 0}, settings_rom(), "de 1 à 99"),
     ({"answer_seconds": 20}, bytes(0x80000), "timer code"),
     ({"timer": False}, bytes(0x80000), "start-up code"),
 ])
@@ -182,7 +182,7 @@ def test_palettes_round_trip():
     assert pal["question_bg"][0] is None and pal["title_bg"][0][0].startswith("#")
     rom = bytearray(0x80000); G.patch_palettes(rom, pal)
     assert all(rom[off:off + 32] == orig[off:off + 32] for rows in G.PALETTES.values() for off in rows if off)
-    with pytest.raises(AssertionError, match="16 colours"):
+    with pytest.raises(AssertionError, match="16 couleurs"):
         G.patch_palettes(rom, {"title_bg": [["#000000"] * 15]})
 
 
@@ -229,7 +229,7 @@ def test_patch_music_puts_a_melody_on_the_pitched_track():
     report = G.patch_music(rom, orig, {"0": "C4 E4 G4"})
     [(s, _)] = M.songs(rom)
     assert G.song_timeline(M.parse_song(rom, s))[0] == [[(0, 96, 48), (120, 96, 52), (240, 96, 55)]]
-    assert report[0].startswith("song 0: 1 track(s)")
+    assert report[0].startswith("morceau 0 : 1 piste(s)")
 
 
 def midi_file(path, tracks, div=96, tempo=500000):
@@ -264,13 +264,13 @@ def test_patch_music_from_a_midi_file(tmp_path):
 
 def test_patch_music_refuses_a_song_too_long():
     orig, _ = three_pitch_song(1)
-    with pytest.raises(AssertionError, match="music too long"):
+    with pytest.raises(AssertionError, match="musique trop longue"):
         G.patch_music(bytearray(orig), orig, {"0": " ".join(["C4", "D4", "E4", "F4"] * 20)})
 
 
 def test_midi_voices_refuses_other_files(tmp_path):
     (tmp_path / "x.mid").write_bytes(b"RIFF")
-    with pytest.raises(AssertionError, match="not a MIDI file"):
+    with pytest.raises(AssertionError, match="pas un fichier MIDI"):
         G.midi_voices(str(tmp_path / "x.mid"))
 
 
@@ -312,10 +312,10 @@ def test_read_png_reads_every_colour_type_and_filter(tmp_path, ctype, row, palet
 
 def test_read_png_refuses_what_it_cannot_read(tmp_path):
     (tmp_path / "x.png").write_bytes(b"GIF89a")
-    with pytest.raises(AssertionError, match="not a PNG"):
+    with pytest.raises(AssertionError, match="pas un PNG"):
         G.read_png(str(tmp_path / "x.png"))
     png(str(tmp_path / "y.png"), 1, 1, 0, [b"\x00"], depth=16)
-    with pytest.raises(AssertionError, match="8-bit"):
+    with pytest.raises(AssertionError, match="8 bits"):
         G.read_png(str(tmp_path / "y.png"))
 
 
@@ -360,7 +360,7 @@ def test_tile_sheet_round_trip_and_one_changed_tile(tmp_path):
 
 def test_sheet_apply_refuses_a_sheet_of_the_wrong_size(tmp_path):
     G.write_png(str(tmp_path / "s.png"), 8, 8, [(0, 0, 0, 0)] * 64)
-    with pytest.raises(AssertionError, match="expected 128x8"):
+    with pytest.raises(AssertionError, match="128x8 attendu"):
         G.sheet_apply(bytes(48), str(tmp_path / "s.png"), 3, 2, [(0, 0, 0)] * 4)
 
 
@@ -418,7 +418,7 @@ def test_patch_screen_refuses_new_shapes_without_free_tiles(tmp_path):
     orig = bytes(orig); path = str(tmp_path / "q.png")
     G.extract_screen(orig, "question", path)
     w, h, px = G.read_png(path); px[0] = (255, 255, 255, 255); G.write_png(path, w, h, px)
-    with pytest.raises(AssertionError, match="new tile shapes"):
+    with pytest.raises(AssertionError, match="nouveaux motifs de tuile"):
         G.patch_screen(bytearray(orig), orig, "question", path)
 
 
@@ -459,13 +459,13 @@ def fake_game(path):
 
 def test_load_refuses_another_file(tmp_path):
     (tmp_path / "x.sfc").write_bytes(bytes(0x80000))
-    with pytest.raises(AssertionError, match="not the expected ROM"):
+    with pytest.raises(AssertionError, match="pas la ROM attendue"):
         G.load(str(tmp_path / "x.sfc"))
 
 
 def test_selftest_on_a_synthetic_game(tmp_path, capsys):
     G.selftest(fake_game(str(tmp_path / "game.sfc")))
-    assert "self-test ok" in capsys.readouterr().out
+    assert "selftest correct" in capsys.readouterr().out
 
 
 def test_an_extracted_theme_is_valid(tmp_path):
@@ -536,7 +536,7 @@ def test_patch_logo_refuses_a_lettering_that_does_not_fit():
         n += struct.unpack_from("<H", rom, i + 2)[0] if w == 0 else 1; i += 4 if w == 0 else 2
     rom[i:G.L_FREE_END] = bytes(max(0, G.L_FREE_END - i))
     noisy = ["".join(".#o+"[(x * 7 + y * 13) % 4] for x in range(119)) for y in range(66)]
-    with pytest.raises(AssertionError, match="logo too complex"):
+    with pytest.raises(AssertionError, match="logo trop complexe"):
         G.patch_logo(rom, noisy)
 
 
@@ -681,7 +681,7 @@ def test_a_portrait_used_twice_counts_twice_in_the_heaviest(tmp_path, monkeypatc
     rom = families_rom(); orig = bytes(rom); seen = {}
     real = G.repack
     def spy(rom, orig, block, data, what, drawn):
-        if "face-off" not in what: seen.update(drawn)
+        if "face-à-face" not in what: seen.update(drawn)
         real(rom, orig, block, data, what, drawn)
     monkeypatch.setattr(G, "repack", spy)
     paths = portraits(tmp_path, FIVE); paths[1] = paths[0]
@@ -722,7 +722,7 @@ def test_portraits_too_detailed_for_the_space_are_refused_naming_the_heaviest(tm
     noisy = portraits(tmp_path, FIVE)
     noisy[3] = str(tmp_path / "busy.png")
     G.write_png(noisy[3], 32, 64, [((x * 37) % 256, (x * 91) % 256, (x * 13) % 256, 255) for x in range(32 * 64)])
-    with pytest.raises(AssertionError, match="family 1: portraits too detailed .*the heaviest is busy.png"):
+    with pytest.raises(AssertionError, match="famille 1 : portraits trop détaillés .*le plus lourd est busy.png"):
         G.patch_families(rom, orig, [noisy])
 
 
@@ -730,10 +730,10 @@ def test_a_face_off_scene_that_overflows_names_its_portrait(tmp_path, monkeypatc
     rom = families_rom(); orig = bytes(rom)
     real = G.repack
     def tight(rom, orig, block, data, what, drawn):
-        if "face-off" in what: raise AssertionError(what + ": " + ",".join(os.path.basename(f) for f in drawn))
+        if "face-à-face" in what: raise AssertionError(what + ": " + ",".join(os.path.basename(f) for f in drawn))
         real(rom, orig, block, data, what, drawn)
     monkeypatch.setattr(G, "repack", tight)
-    with pytest.raises(AssertionError, match=r"family 1, face-off scene .*: p4.png$"):
+    with pytest.raises(AssertionError, match=r"famille 1, scène de face-à-face .*: p4.png$"):
         G.patch_families(rom, orig, [portraits(tmp_path, FIVE)])
 
 

@@ -79,7 +79,7 @@ def test_the_setting_is_off_by_default_and_checked(tmp_path):
     G.build(str(d), game, str(tmp_path / "plain.sfc"))
     assert open(tmp_path / "plain.sfc", "rb").read()[G.COLOUR_HOOK:G.COLOUR_HOOK + 5] != bytes([0x22, 0x40, 0xEE, 0x01, 0xEA])
     (d / "theme.json").write_text(json.dumps({"name": "x", "settings": {"family_colours": "random"}}))
-    with pytest.raises(SystemExit, match="family_colours: Input should be 'name'"):
+    with pytest.raises(SystemExit, match="family_colours : doit être 'name'"):
         G.read_theme(str(d))
 
 
@@ -100,11 +100,11 @@ def test_portraits_that_do_not_fit_stop_the_build_on_one_line(tmp_path, monkeypa
     from test_generator import fake_game
     import json
     game = fake_game(str(tmp_path / "game.sfc"))
-    def too_big(rom, orig, families): raise AssertionError("family 2: portraits too detailed (9 bytes, room for 8); simplify them")
+    def too_big(rom, orig, families): raise AssertionError("famille 2 : portraits trop détaillés (9 octets, place pour 8)")
     monkeypatch.setattr(G, "patch_families", too_big)
     d = tmp_path / "t"; d.mkdir(); G.write_png(str(d / "p.png"), 1, 1, [(255, 0, 0, 255)])
     (d / "theme.json").write_text(json.dumps({"name": "x", "families": [["p.png"] * 5] * 2}))
-    with pytest.raises(SystemExit, match="families: family 2: portraits too detailed"):
+    with pytest.raises(SystemExit, match="families : famille 2 : portraits trop détaillés"):
         G.build(str(d), game, str(tmp_path / "out.sfc"))
     assert not (tmp_path / "out.sfc").exists()
 
@@ -114,4 +114,4 @@ def test_look_draws_the_line_up_in_the_name_colours(tmp_path, capsys):
     game = fake_game(str(tmp_path / "game.sfc"))
     G.look("dupont", game, str(tmp_path / "look.png"))
     w, h, px = G.read_png(str(tmp_path / "look.png"))
-    assert w == 128 and "the DUPONT family" in capsys.readouterr().out
+    assert w == 128 and "la famille DUPONT" in capsys.readouterr().out

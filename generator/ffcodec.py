@@ -31,7 +31,7 @@ def best_tokens(texts):
     """A token table fitted to these entries: every character they use, then the letter groups that save most."""
     corpus = [normalize(t).upper() for t in texts]
     singles = sorted(set(''.join(corpus)) | {'\0'})
-    room = len(LENS) - 2 - len(singles); assert room >= 0, 'too many different characters (%d)' % len(singles)
+    room = len(LENS) - 2 - len(singles); assert room >= 0, 'trop de caractères différents (%d)' % len(singles)
     budget = TOKEN_ROOM - 2 - 2 * (len(LENS) - 2); groups = []; work = list(corpus)   # every slot costs two bytes as a single
     while len(groups) < room:
         count = {}
@@ -110,7 +110,7 @@ def encode(rom, text):
             other = best.get((i, 1 - lock))
             if other and other[0] + cost['LOCK'] < best.get((i, lock), (INF,))[0]:
                 best[(i, lock)] = (other[0] + cost['LOCK'], [code['LOCK']], (i, 1 - lock))
-    if (0, 0) not in best: raise ValueError('unencodable: %r' % text)
+    if (0, 0) not in best: raise ValueError('impossible à coder : %r' % text)
     bits, at = '', (0, 0)
     while at != (n, 0):
         _, ks, at = best[at]

@@ -82,7 +82,7 @@ def question_text(q, language='fr'):
     up = lambda s: ''.join(c if c.islower() and q.get('keep_case') else c.upper() for c in s)
     plain = lambda s: ''.join(UNACCENT.get(c, c) for c in s)
     if language == 'en':
-        assert not any(c in UNACCENT for c in up(q['q'])), 'no accented letters in English: %s' % q['q']
+        assert not any(c in UNACCENT for c in up(q['q'])), 'pas de lettre accentuée en anglais : %s' % q['q']
         question = up(q['q'])
     else:
         question = ''.join(ACCENTS.get(c) or UNACCENT.get(c, c) for c in up(q['q']))
@@ -134,9 +134,9 @@ def patch_questions(rom, orig, questions, series='A', language='fr'):
     questions = questions[:slots]; pos, where = start, []
     for q in questions:
         text = question_text(q, language)
-        assert F.ENTRY.match(text), 'bad question: %s' % text
+        assert F.ENTRY.match(text), 'question illisible : %s' % text
         enc = F.encode(bytes(rom), text); where.append(pos)
-        assert pos + len(enc) <= limit, 'too many questions: series %s is full at question %d' % (series, len(where))
+        assert pos + len(enc) <= limit, 'trop de questions : la série %s est pleine à la question %d' % (series, len(where))
         rom[pos:pos+len(enc)] = enc; pos += len(enc)
     bank = lambda a: (a - start) // 0x8000
     tail = [a for a in where if bank(a) == bank(where[-1])]
@@ -174,27 +174,27 @@ def extract_names(orig):
 def patch_names(rom, names):
     """the eight names share %d characters in all; the game shows about ten per name"""
     names = [''.join(UNACCENT.get(c, c) for c in n.upper()) for n in names]
-    assert len(names) == 8 and all(n.isalpha() and len(n) <= 10 for n in names), 'eight names of letters only, ten at most'
+    assert len(names) == 8 and all(n.isalpha() and len(n) <= 10 for n in names), 'huit noms, en lettres seulement, dix au plus'
     blob = b''; ptrs = []
     for n in names: ptrs.append(0x8000 | (NAMES + len(blob))); blob += n.encode() + b'\0'
-    assert len(blob) <= NAMES_END - NAMES, 'family names too long together: %d characters, room for %d' % (len(blob) - 8, NAMES_END - NAMES - 8)
+    assert len(blob) <= NAMES_END - NAMES, 'noms des familles trop longs ensemble : %d caractères, place pour %d' % (len(blob) - 8, NAMES_END - NAMES - 8)
     rom[NAMES:NAMES + len(blob)] = blob; struct.pack_into('<8H', rom, NAMES_PTR, *ptrs)
 
 def patch_texts(rom, orig, texts):
     """a text may be no longer than the one it replaces; shorter ones are padded with spaces"""
     known = find_texts(orig)
     for key, new in texts.items():
-        at = int(key, 16); old = known.get(at); assert old is not None, 'no text at %s' % key
+        at = int(key, 16); old = known.get(at); assert old is not None, 'pas de texte à %s' % key
         new = new.upper()
-        assert len(new) <= len(old), 'text at %s too long: %d characters, room for %d' % (key, len(new), len(old))
-        assert TEXT.fullmatch(new.ljust(5).encode()), 'unsupported characters in %r' % new
+        assert len(new) <= len(old), 'texte à %s trop long : %d caractères, place pour %d' % (key, len(new), len(old))
+        assert TEXT.fullmatch(new.ljust(5).encode()), 'caractères que le jeu ne connaît pas dans %r' % new
         rom[at:at+len(old)] = new.ljust(len(old)).encode()
 
 # ---------------------------------------------------------------- studio sign (4bpp tiles)
 SIGN, SIGN_COLOURS = 0x60000 + (10*32 + 14) * 32, {'.': 9, '#': 8, '+': 5}
 
 def patch_sign(rom, grid):
-    assert len(grid) == 8 and all(len(r) == 32 for r in grid), 'sign must be 32x8'
+    assert len(grid) == 8 and all(len(r) == 32 for r in grid), 'l\'enseigne doit faire 32x8'
     for t in range(4):
         b = bytearray(32)
         for y in range(8):
@@ -325,7 +325,7 @@ def patch_logo(rom, grid):
             out += [0, j - i]; i = j
         else: out.append(words[i]); i += 1
     data = struct.pack('<%dH' % len(out), *out)
-    assert L_START + len(data) <= L_FREE_END and all(b == 0xFF for b in rom[L_END:L_START + len(data)]), 'logo too complex'
+    assert L_START + len(data) <= L_FREE_END and all(b == 0xFF for b in rom[L_END:L_START + len(data)]), 'logo trop complexe'
     rom[L_START:L_START + len(data)] = data
     return tol, len(bank), len(slots)
 
@@ -351,8 +351,8 @@ def midi_voices(path):
     """Standard MIDI file -> ({track name or None: [voices]}, length in ticks, bpm). A voice is one (track, channel):
     [(start, length, note)]. Drums (channel 10) are dropped unless the track is named "track N" (our own exports).
     Notes are lowered one octave: MIDI calls middle C 60, the game 48."""
-    d = open(path, 'rb').read(); assert d[:4] == b'MThd', 'not a MIDI file'
-    ntrk, div = struct.unpack_from('>HH', d, 10); assert not div & 0x8000, 'SMPTE timing not supported'
+    d = open(path, 'rb').read(); assert d[:4] == b'MThd', 'pas un fichier MIDI'
+    ntrk, div = struct.unpack_from('>HH', d, 10); assert not div & 0x8000, 'temps SMPTE non pris en charge'
     p, voices, names, bpm, end = 14, {}, {}, None, 0
     def varlen(p):
         v = 0
@@ -456,12 +456,12 @@ def patch_music(rom, orig, songs, theme_dir='.'):
             assign = dict(zip(pitched, loose)); per_track = [assign.get(k, []) for k in range(nt)]; used = len(assign)
         if bpm: header[5] = max(1, min(255, round(bpm / 2)))   # ponytail: tempo byte = BPM/2 is a guess from the originals (65, 50)
         blobs[int(num)] = build_song(bytes(header), nt, per_track, total)
-        report.append('song %s: %d track(s), %d bytes (was %d)' % (num, used, len(blobs[int(num)]), e - s))
+        report.append('morceau %s : %d piste(s), %d octets (contre %d)' % (num, used, len(blobs[int(num)]), e - s))
     table = 4 + 2 * len(blobs); offs = []; at = table - 2            # offsets count from the song-count word
     for b in blobs: offs.append(at); at += len(b)
     block = struct.pack('<HH%dH' % len(blobs), at + 2, len(blobs), *offs) + b''.join(blobs)
     room = spans[-1][1] - M.TABLE
-    assert len(block) <= room, 'music too long: %d bytes, room for %d' % (len(block), room)
+    assert len(block) <= room, 'musique trop longue : %d octets, place pour %d' % (len(block), room)
     rom[M.TABLE:M.TABLE + len(block)] = block
     return report
 
@@ -485,7 +485,7 @@ def extract_midi(orig, number, path):
 # ---------------------------------------------------------------- pictures (PNG -> character grid)
 def read_png(path):
     """-> (width, height, [(r, g, b, a)]) for 8-bit non-interlaced PNGs of any colour type"""
-    d = open(path, 'rb').read(); assert d[:8] == b'\x89PNG\r\n\x1a\n', 'not a PNG'
+    d = open(path, 'rb').read(); assert d[:8] == b'\x89PNG\r\n\x1a\n', 'pas un PNG'
     p, idat, pal, trns = 8, b'', None, b''
     while p < len(d):
         ln, kind = struct.unpack_from('>I4s', d, p); body = d[p+8:p+8+ln]; p += 12 + ln
@@ -493,7 +493,7 @@ def read_png(path):
         elif kind == b'PLTE': pal = body
         elif kind == b'tRNS': trns = body
         elif kind == b'IDAT': idat += body
-    assert depth == 8 and lace == 0, 'only 8-bit, non-interlaced PNGs are supported'
+    assert depth == 8 and lace == 0, 'seuls les PNG 8 bits non entrelacés sont pris en charge'
     n = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ctype]; raw = zlib.decompress(idat); prev = bytearray(w * n); px = []
     for y in range(h):
         f = raw[y * (w*n + 1)]; row = bytearray(raw[y * (w*n + 1) + 1:(y + 1) * (w*n + 1)])
@@ -642,7 +642,7 @@ def patch_contestants(rom, paths):
         for i, chars in enumerate(shared):                # ...then draw the pictures
             for j, c in enumerate(chars): draw_sprite(data, c, pix[i], j)
         new = K.pack(bytes(data), rom[block:block+32])
-        assert len(new) <= end - block, 'pictures too detailed for scene %05x (%d > %d bytes)' % (block, len(new), end - block)
+        assert len(new) <= end - block, 'images trop détaillées pour la scène %05x (%d > %d octets)' % (block, len(new), end - block)
         rom[block:block+len(new)] = new
 
 # ---------------------------------------------------------------- theme families (ADR-0008, arc42 section 8)
@@ -687,8 +687,8 @@ def repack(rom, orig, block, data, what, drawn):
                         if tile_at(c, tx, ty) + 32 <= len(d): d[tile_at(c, tx, ty):tile_at(c, tx, ty) + 32] = bytes(32)
             return len(new) - len(pack(d))
         heaviest = max(drawn, key=lambda f: without(drawn[f]))
-        raise AssertionError('%s: portraits too detailed (%d bytes, room for %d); the heaviest is %s, give it flatter '
-                             'colours and no dithering' % (what, len(new), room, os.path.basename(heaviest)))
+        raise AssertionError('%s : portraits trop détaillés (%d octets, place pour %d) ; le plus lourd est %s, donnez-lui des aplats '
+                             'et pas de trame' % (what, len(new), room, os.path.basename(heaviest)))
     rom[block:block + len(new)] = new
     rom[block + len(new):block + room] = orig[block + len(new):block + room]   # no leftovers of an earlier repack
 
@@ -724,7 +724,7 @@ def patch_families(rom, orig, families):
                 struct.pack_into('<%dH' % (w * h), rom, off, *(words + [0] * (w * h))[:w * h])
             for j, x in enumerate(words):
                 if x: draw_sprite(data, x & 0x1FF, pix[p], j)
-        repack(rom, orig, block, data, 'family %d' % (n + 1), drawn_here)
+        repack(rom, orig, block, data, 'famille %d' % (n + 1), drawn_here)
     for s, (block, table) in enumerate(SCENES):        # scene s holds member 4 - s of every family
         frames = scene_frames(rom, table); data = bytearray(K.unpack(rom, block)[0])
         for n, (pal, pix) in enumerate(drawn):
@@ -741,7 +741,7 @@ def patch_families(rom, orig, families):
             for p in OVERLAYS_OF[k]:
                 off, w, h = frames[p]; struct.pack_into('<%dH' % (w * h), rom, off, *[0] * (w * h))
             for j, c in enumerate(chars): draw_sprite(data, c, pix[4 - s], j)
-            repack(rom, orig, block, data, 'family %d, face-off scene %05x' % (n + 1, block), {families[n][4 - s]: chars})   # names the family that overflows
+            repack(rom, orig, block, data, 'famille %d, scène de face-à-face %05x' % (n + 1, block), {families[n][4 - s]: chars})   # names the family that overflows
 
 # ---------------------------------------------------------------- screen backgrounds (plain 4bpp layers)
 # name: (32x32 tilemap, tile 0, {palette number: where its 16 colours live}). Found by reading emulator states
@@ -793,7 +793,7 @@ def patch_screen(rom, orig, name, path):
     redrawn with the palette that fits it best (the theme's colours, if it changed them) and takes a tile no
     untouched cell still needs."""
     m, tiles, _ = SCREENS[name]; words, _, cells = screen_cells(orig, name); _, pal, _ = screen_cells(rom, name)
-    w, h, px = read_png(path); assert (w, h) == (256, 256), '%s must be 256x256' % path
+    w, h, px = read_png(path); assert (w, h) == (256, 256), '%s doit faire 256x256' % path
     want = [tuple(tuple((c[0] >> 3, c[1] >> 3, c[2] >> 3) if c[3] >= 128 else None for c in px[(k // 32 * 8 + y) * 256 + k % 32 * 8:][:8])
                   for y in range(8)) for k in range(1024)]
     changed = [k for k in range(1024) if want[k] != cells[k]]
@@ -816,8 +816,8 @@ def patch_screen(rom, orig, name, path):
     fresh = []
     for n, idx in drawn.values():                       # shapes no kept tile can show, even flipped
         if idx not in known and not any(v in fresh for v, _ in flips(idx)): fresh.append(idx)
-    assert len(fresh) <= len(free), ('%s: the picture needs %d new tile shapes but only %d tiles come free; '
-        'change fewer cells or reuse shapes already in the picture' % (name, len(fresh), len(free)))
+    assert len(fresh) <= len(free), ('%s : l\'image demande %d nouveaux motifs de tuile, mais seules %d tuiles se libèrent ; '
+        'changez moins de cases ou réemployez des motifs déjà présents' % (name, len(fresh), len(free)))
     for idx in fresh:
         i = free.pop(0); rom[tiles + i*32: tiles + i*32 + 32] = pack4(idx)
         for v, fl in flips(idx): known.setdefault(v, (i, fl))
@@ -851,7 +851,7 @@ def patch_palettes(rom, palettes):
     for name, rows in palettes.items():
         for off, row in zip(PALETTES[name], rows):
             if off is None or row is None: continue
-            assert len(row) == 16, '%s: a row has 16 colours' % name
+            assert len(row) == 16, '%s : une rangée compte 16 couleurs' % name
             vals = [int(c[1:3], 16) >> 3 | (int(c[3:5], 16) >> 3) << 5 | (int(c[5:7], 16) >> 3) << 10 for c in row]
             struct.pack_into('<16H', rom, off, *vals)
 
@@ -892,7 +892,7 @@ def sheet_png(path, data, n, bpp, colours):
 def sheet_apply(data, path, n, bpp, colours):
     """-> (data with the changed tiles redrawn, how many changed). A tile counts as changed when the picture no
     longer matches what the original tile looks like; its pixels then take the nearest of the sheet's colours."""
-    w, h, px = read_png(path); assert w == 128 and h == (n + 15) // 16 * 8, '%s: expected 128x%d' % (path, (n + 15) // 16 * 8)
+    w, h, px = read_png(path); assert w == 128 and h == (n + 15) // 16 * 8, '%s : 128x%d attendu' % (path, (n + 15) // 16 * 8)
     data = bytearray(data); changed = 0
     dist = lambda a, b: sum((x - y) ** 2 for x, y in zip(a, b))
     for i in range(n):
@@ -928,7 +928,7 @@ def patch_packed(rom, orig, name, path):
             if new[i*32:(i+1)*32] != ref[i*32:(i+1)*32]: data[i*32:(i+1)*32] = new[i*32:(i+1)*32]
         packed = K.pack(bytes(data), rom[block:block+32])
         room = K.unpack(orig, block)[1] - block
-        assert len(packed) <= room, '%s: picture too detailed (%d bytes, room for %d)' % (name, len(packed), room)
+        assert len(packed) <= room, '%s : image trop détaillée (%d octets, place pour %d)' % (name, len(packed), room)
         rom[block:block + len(packed)] = packed
     return changed
 
@@ -1086,7 +1086,7 @@ def look(name, game, out):
     orig = open(game, 'rb').read(); colours = colours_at(orig, 0xEA00)
     for slot, c in family_colours(name.upper()).items(): colours[slot] = (c & 31, c >> 5 & 31, c >> 10 & 31)
     data = K.unpack(orig, PACKED['lineup_1'][0][0])[0]
-    sheet_png(out, data, len(data) // 32, 4, colours); print('%s: the %s family' % (out, name.upper()))
+    sheet_png(out, data, len(data) // 32, 4, colours); print('%s : la famille %s' % (out, name.upper()))
 
 # ---------------------------------------------------------------- likeness to the original game (curation, C5)
 ENGLISH_STOP = {'A', 'AN', 'THE', 'OF', 'TO', 'IN', 'ON', 'AT', 'FOR', 'WITH', 'AND', 'OR', 'YOU', 'YOUR', 'THAT', 'IS', 'ARE',
@@ -1096,12 +1096,12 @@ def similar(words, path=None):
     shares. Never prints their text: themes/original stays on this machine."""
     path = path or os.path.join(REPOSITORY, 'themes', 'original', 'questions.json')
     if not os.path.exists(path):
-        sys.exit('%s not found: extract the game first (familyfraud.py extract ORIGINAL.sfc themes/original)' % path)
+        sys.exit('%s introuvable : extrayez d\'abord le jeu (familyfraud.py extract ORIGINE.sfc themes/original)' % path)
     want = {w.upper() for w in words} - ENGLISH_STOP
     data = json.load(open(path, encoding='utf-8'))
     shared = [len(want & set(re.findall(r'[A-Z]+', q['q'].upper()))) for series in data.values() for q in series]
     n, most = sum(k >= 2 for k in shared), max(shared, default=0)
-    print('%d question(s) of the original game share 2+ of these words; at most %d shared' % (n, most))
+    print('%d question(s) du jeu d\'origine ont 2 de ces mots ou plus ; au plus %d en commun' % (n, most))
     return n, most
 
 # ---------------------------------------------------------------- preview of a theme's pictures
@@ -1131,8 +1131,8 @@ def preview(theme_dir, out_dir, game=None):
     first family's look when family_colours is set; pictures taken from the ROM never go to a folder git tracks."""
     theme = read_theme(theme_dir); inside = lambda f: os.path.join(theme_dir, f); up = lambda v: v << 3 | v >> 2
     if game and not outside_git(out_dir):
-        sys.exit('%s is tracked by git: a preview made with the ROM holds pictures of the game; pick a folder outside '
-                 'the repository, or one .gitignore covers' % out_dir)
+        sys.exit('%s est suivi par git : un aperçu fait avec la ROM contient des images du jeu ; choisissez un dossier hors '
+                 'du dépôt, ou couvert par .gitignore' % out_dir)
     jobs = []
     for i, f in enumerate(theme.get('contestants', []), 1):
         pal, idx = quantize(picture_rgb(inside(f), 32, 64))
@@ -1169,7 +1169,7 @@ def preview(theme_dir, out_dir, game=None):
         if theme.get('settings', {}).get('family_colours') == 'name':
             name = (theme.get('family_names') or ['FAMILLE'])[0]
             jobs.append(('family-%s.png' % name, None, None, lambda path, name=name: look(name, game, path)))
-    if not jobs: print('%s: nothing to preview (no contestants, families, logo or sign%s)' % (theme_dir, '' if game else '; give the ROM for screens and tiles')); return
+    if not jobs: print('%s : rien à prévisualiser (ni candidats, ni familles, ni logo, ni enseigne%s)' % (theme_dir, '' if game else ' ; donnez la ROM pour les décors et les planches')); return
     os.makedirs(out_dir, exist_ok=True)
     for name, w, h, draw in jobs:
         path = os.path.join(out_dir, name)
@@ -1187,9 +1187,9 @@ def patch_family_colours(rom, orig, row4=True):
 def patch_settings(rom, orig, settings):
     """{"answer_seconds": 45, "main_theme": true, "think_music": true, "timer": true, "bullseye_round": true}
     The four switches are the option menu's starting positions; the player can still change them."""
-    unknown = set(settings) - set(OPTIONS) - {'answer_seconds', 'family_colours'}; assert not unknown, 'unknown settings: %s' % sorted(unknown)
+    unknown = set(settings) - set(OPTIONS) - {'answer_seconds', 'family_colours'}; assert not unknown, 'réglages inconnus : %s' % sorted(unknown)
     if 'answer_seconds' in settings:
-        n = int(settings['answer_seconds']); assert 1 <= n <= 99, 'answer_seconds must be 1 to 99'
+        n = int(settings['answer_seconds']); assert 1 <= n <= 99, 'answer_seconds doit aller de 1 à 99'
         for at in TIMER_SITES:
             assert orig[at-1] == 0xA9 and orig[at] == 46, 'timer code not where expected'
             rom[at] = n + 1
@@ -1253,23 +1253,47 @@ class Bank(Strict):
 
     @model_validator(mode='after')
     def playable(self):
-        assert self.main or self.fast_money, 'a bank needs at least one of main and fast_money'
+        assert self.main or self.fast_money, 'une banque a besoin de main, de fast_money, ou des deux'
         problems = []
         for series in ('main', 'fast_money'):
             for i, x in enumerate(getattr(self, series) or [], 1):
                 where = '%s %d « %s »' % (series, i, x.q)
                 bad = sorted(set(x.q.upper()) - SHOWN[self.language])
-                if bad: problems.append('%s: the game cannot show %s' % (where, ' '.join(bad)))
+                if bad: problems.append('%s : le jeu ne sait pas afficher %s' % (where, ' '.join(bad)))
                 for a, _ in x.answers:
                     if set(''.join(UNACCENT.get(c, c) for c in a.upper())) - TYPED:
-                        problems.append('%s: answer « %s »: only letters, digits, spaces and / can be typed' % (where, a))
+                        problems.append('%s : réponse « %s » : seuls les lettres, les chiffres, les espaces et / se tapent' % (where, a))
                 if series == 'fast_money' and len(x.answers) < FAST_MONEY_ANSWERS:
-                    problems.append('%s: %d answers, at least %d' % (where, len(x.answers), FAST_MONEY_ANSWERS))
+                    problems.append('%s : %d réponses, %d au moins' % (where, len(x.answers), FAST_MONEY_ANSWERS))
         assert not problems, '; '.join(problems)
         return self
 
 class QuestionsFromBanks(Strict):
     banks: list[FileName] = Field(min_length=1, description='bank files, merged in this order: beside theme.json, else from the repository')
+
+PYDANTIC_FR = {          # pydantic's English messages, said in French for theme and bank authors (ADR-0002)
+    'missing': 'clé obligatoire', 'extra_forbidden': 'clé inconnue', 'string_type': 'doit être un texte',
+    'int_type': 'doit être un nombre entier', 'int_parsing': 'doit être un nombre entier', 'bool_type': 'doit être true ou false',
+    'bool_parsing': 'doit être true ou false', 'list_type': 'doit être une liste', 'dict_type': 'doit être un objet',
+    'tuple_type': 'doit être une liste', 'json_invalid': 'JSON illisible',
+    'literal_error': 'doit être {expected}', 'too_short': 'au moins {min_length} élément(s)',
+    'too_long': 'au plus {max_length} élément(s)', 'string_too_short': 'au moins {min_length} caractère(s)',
+    'string_too_long': 'au plus {max_length} caractère(s)', 'greater_than_equal': 'doit valoir au moins {ge}',
+    'less_than_equal': 'doit valoir au plus {le}',
+}
+
+def said(x):
+    """one pydantic error -> its message in French; our own assertions are already in French"""
+    if x['type'] in ('assertion_error', 'value_error'):
+        return x['msg'].removeprefix('Assertion failed, ').removeprefix('Value error, ')
+    ctx = {k: str(v).replace(' or ', ' ou ') for k, v in x.get('ctx', {}).items()}
+    try: return PYDANTIC_FR[x['type']].format(**ctx)
+    except KeyError: return x['msg']
+
+def unreadable(e):
+    """a theme or bank file that cannot be read -> pydantic-shaped errors"""
+    if isinstance(e, ValidationError): return e.errors()
+    return [{'loc': (), 'type': 'value_error', 'msg': 'fichier introuvable' if isinstance(e, OSError) else 'JSON illisible (%s)' % e}]
 
 REPOSITORY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -1278,21 +1302,20 @@ def read_bank(path):
     try:
         return Bank.model_validate(json.load(open(path, encoding='utf-8'))).model_dump(exclude_none=True, exclude={'schema_'})
     except OSError:
-        sys.exit('%s: bank not found' % path)
+        sys.exit('%s : banque introuvable' % path)
     except ValueError as e:
-        errors = e.errors() if isinstance(e, ValidationError) else [{'loc': (), 'msg': str(e)}]
-        sys.exit('\n'.join('%s: %s%s' % (path, '.'.join(map(str, x['loc'])) + ': ' if x['loc'] else '',
-                                          x['msg'].removeprefix('Assertion failed, ').removeprefix('Value error, ')) for x in errors))
+        sys.exit('\n'.join('%s : %s%s' % (path, '.'.join(map(str, x['loc'])) + ' : ' if x['loc'] else '', said(x))
+                            for x in unreadable(e)))
 
 def merge_banks(theme_dir, names, language):
     """-> {'main': [...], 'fast_money': [...] if any, 'from_banks': [...], 'repeats': n}; stops on any bank problem"""
     seen, out, report, repeats, problems = set(), {'main': [], 'fast_money': []}, [], 0, []
     for name in names:
         path = next((p for p in (os.path.join(theme_dir, name), os.path.join(REPOSITORY, name)) if os.path.exists(p)), None)
-        if path is None: problems.append('%s: bank not found' % name); continue
+        if path is None: problems.append('%s : banque introuvable' % name); continue
         try: b = read_bank(path)
         except SystemExit as e: problems.append(str(e)); continue
-        if b['language'] != language: problems.append('%s: bank is in %s, the theme in %s' % (name, b['language'], language)); continue
+        if b['language'] != language: problems.append('%s : la banque est en %s, le thème en %s' % (name, b['language'], language)); continue
         counts = []
         for series in ('main', 'fast_money'):
             kept = 0
@@ -1319,7 +1342,7 @@ class Credit(Strict):
 
     @model_validator(mode='after')
     def model_named(self):
-        assert self.made != 'modèle' or self.source.strip(), 'name the model in source'
+        assert self.made != 'modèle' or self.source.strip(), 'nommez le modèle dans source'
         return self
 
 class Theme(Strict):
@@ -1349,28 +1372,28 @@ class Theme(Strict):
     @field_validator('screens')
     @classmethod
     def known_screens(cls, v):
-        bad = set(v) - set(SCREENS); assert not bad, 'unknown screen(s): %s; known: %s' % (', '.join(sorted(bad)), ', '.join(SCREENS))
+        bad = set(v) - set(SCREENS); assert not bad, 'décor(s) inconnu(s) : %s ; connus : %s' % (', '.join(sorted(bad)), ', '.join(SCREENS))
         return v
 
     @field_validator('tiles')
     @classmethod
     def known_tiles(cls, v):
-        bad = set(v) - set(TILESETS) - set(PACKED); assert not bad, 'unknown tile sheet(s): %s' % ', '.join(sorted(bad))
+        bad = set(v) - set(TILESETS) - set(PACKED); assert not bad, 'planche(s) inconnue(s) : %s' % ', '.join(sorted(bad))
         return v
 
     @field_validator('families')
     @classmethod
     def not_with_contestants(cls, v, info):
-        assert v is None or not info.data.get('contestants'), 'families already draws the contestants; drop contestants'
+        assert v is None or not info.data.get('contestants'), 'families dessine déjà les candidats ; retirez contestants'
         for n in range(len(v or [])):
             sheet = LINEUP_SHEETS[n]
-            assert sheet not in info.data.get('tiles', {}), 'tiles.%s is drawn by family %d of the theme; drop one' % (sheet, n + 1)
+            assert sheet not in info.data.get('tiles', {}), 'tiles.%s est dessinée par la famille %d du thème ; retirez l\'une des deux' % (sheet, n + 1)
         return v
 
     @field_validator('sounds', 'music')
     @classmethod
     def numbered(cls, v):
-        assert v is None or all(k.isdigit() for k in v), 'keys are numbers written as text, such as "13"'
+        assert v is None or all(k.isdigit() for k in v), 'les clés sont des nombres écrits en texte, comme "13"'
         return v
 
 FAMILY_LETTERS = NAMES_END - NAMES - 8                    # 49: the eight computer family names share this room, less their 8 ends
@@ -1382,50 +1405,49 @@ def read_theme(theme_dir):
     try:
         theme = Theme.model_validate(json.load(open(path, encoding='utf-8'))).model_dump(exclude_none=True, exclude={'schema_'})
     except (OSError, ValueError) as e:
-        errors = e.errors() if isinstance(e, ValidationError) else [{'loc': (), 'msg': str(e)}]
-        sys.exit('\n'.join('%s: %s: %s' % (path, '.'.join(map(str, x['loc'])) or '-', x['msg']) for x in errors))
+        sys.exit('\n'.join('%s : %s : %s' % (path, '.'.join(map(str, x['loc'])) or '-', said(x)) for x in unreadable(e)))
     for key, shape in (('questions', QuestionsData), ('texts', TextsData), ('palettes', PalettesData), ('instruments', InstrumentsData)):
         if isinstance(theme.get(key), str):
             f = os.path.join(theme_dir, theme[key])
             try: theme[key] = TypeAdapter(shape).dump_python(TypeAdapter(shape).validate_json(open(f, 'rb').read()))
-            except OSError: problems.append('%s: file not found' % f)
-            except ValidationError as e: problems += ['%s: %s: %s' % (f, '.'.join(map(str, x['loc'])), x['msg']) for x in e.errors()]
+            except OSError: problems.append('%s : fichier introuvable' % f)
+            except ValidationError as e: problems += ['%s : %s : %s' % (f, '.'.join(map(str, x['loc'])), said(x)) for x in e.errors()]
     if isinstance(theme.get('questions'), dict) and 'banks' in theme['questions']:
         theme['questions'] = merge_banks(theme_dir, theme['questions']['banks'], theme['language'])
     q = theme.get('questions')
     if theme['language'] == 'en' and q:
         q = q if isinstance(q, dict) else {'main': q}
-        problems += ['questions: no accented letters in English: %s' % x['q'] for s in ('main', 'fast_money') for x in q.get(s) or []
+        problems += ['questions : pas de lettre accentuée en anglais : %s' % x['q'] for s in ('main', 'fast_money') for x in q.get(s) or []
                      if any(c in UNACCENT for c in x['q'].upper())]
     named = [theme.get('sign'), theme.get('logo')] + theme.get('contestants', []) + [f for family in theme.get('families', []) for f in family] + list(theme['screens'].values()) + list(theme['tiles'].values())
     named += list(theme.get('sounds', {}).values()) + [v for v in theme.get('music', {}).values() if v.lower().endswith(('.mid', '.midi'))]
-    problems += ['%s: file not found' % os.path.join(theme_dir, f) for f in named if f and not os.path.exists(os.path.join(theme_dir, f))]
-    problems += ['credits: %s: no file of the theme has this name' % f for f in theme.get('credits', {}) if f not in named]
+    problems += ['%s : fichier introuvable' % os.path.join(theme_dir, f) for f in named if f and not os.path.exists(os.path.join(theme_dir, f))]
+    problems += ['credits : %s : aucun fichier du thème ne porte ce nom' % f for f in theme.get('credits', {}) if f not in named]
     letters = sum(map(len, theme.get('family_names', [])))
-    if letters > FAMILY_LETTERS: problems.append('family_names: %d letters in all, %d more than the %d the game holds' % (letters, letters - FAMILY_LETTERS, FAMILY_LETTERS))
+    if letters > FAMILY_LETTERS: problems.append('family_names : %d lettres en tout, %d de plus que les %d que le jeu peut tenir' % (letters, letters - FAMILY_LETTERS, FAMILY_LETTERS))
     for f in [v for v in theme.get('music', {}).values() if v.lower().endswith(('.mid', '.midi'))]:
         path = os.path.join(theme_dir, f)
         if os.path.exists(path):
             try: midi_voices(path)
-            except Exception: problems.append('%s: not a MIDI file the generator can read' % path)
+            except Exception: problems.append('%s : pas un fichier MIDI que le générateur sait lire' % path)
     if theme.get('sounds'):
         import ffsound as S
         paths = [os.path.join(theme_dir, f) for f in theme['sounds'].values()]
         if all(os.path.exists(p) for p in paths):
             size = sum((len(S.read_wav(p)) + 15) // 16 * 9 for p in paths); room = S.AREA_END - S.BASE
-            if size > room: problems.append('sounds: %d bytes once encoded, more than the %d the game holds for all its sounds' % (size, room))
+            if size > room: problems.append('sounds : %d octets une fois encodés, plus que les %d que le jeu réserve à tous ses sons' % (size, room))
     if problems: sys.exit('\n'.join(problems))
     return theme
 
 def check(path):
     """a bank file or a theme folder, validated without the ROM"""
-    if os.path.isfile(path): read_bank(path); print('%s: bank ok' % path)
-    else: read_theme(path); print('%s: theme ok' % path)
+    if os.path.isfile(path): read_bank(path); print('%s : banque correcte' % path)
+    else: read_theme(path); print('%s : thème correct' % path)
 
 # ---------------------------------------------------------------- build, extract, self-test
 def load(rom_path):
     rom = open(rom_path, 'rb').read()
-    assert rom[0x7FC0:0x7FCB] == b'FAMILY FEUD' and len(rom) == 0x80000, 'not the expected ROM'
+    assert rom[0x7FC0:0x7FCB] == b'FAMILY FEUD' and len(rom) == 0x80000, 'pas la ROM attendue'
     return rom
 
 def build(theme_dir, rom_path, out_path):
@@ -1437,33 +1459,33 @@ def build(theme_dir, rom_path, out_path):
         q = data('questions'); q = q if isinstance(q, dict) else {'main': q, 'fast_money': theme.get('questions2')}
         second = q.get('fast_money') or q['main']        # no second list: reuse the main one, so nothing stays original
         language = theme['language']; texts = [question_text(x, language) for x in q['main'] + second]
-        if q.get('from_banks'): done.append('banks %s, %d repeat(s) dropped' % (', '.join(q['from_banks']), q['repeats']))
-        if fit_token_table(rom, orig, texts): done.append('own letter table')
-        if language == 'fr' and any(c in ACCENTS.values() for s in texts for c in s.split('%')[0]): patch_accent_glyphs(rom); done.append('accented letters')
+        if q.get('from_banks'): done.append('banques %s, %d doublon(s) retiré(s)' % (', '.join(q['from_banks']), q['repeats']))
+        if fit_token_table(rom, orig, texts): done.append('table de lettres propre')
+        if language == 'fr' and any(c in ACCENTS.values() for s in texts for c in s.split('%')[0]): patch_accent_glyphs(rom); done.append('lettres accentuées')
         patch_questions(rom, orig, q['main'], 'A', language); patch_questions(rom, orig, second, 'B', language)
         done.append('%d + %d questions' % (len(q['main']), len(second)))
-    if theme.get('settings'): patch_settings(rom, orig, theme['settings']); done.append('settings')
+    if theme.get('settings'): patch_settings(rom, orig, theme['settings']); done.append('réglages')
     if theme.get('settings', {}).get('family_colours') == 'name':     # a theme family at Select position 1 draws in row 4
         patch_family_colours(rom, orig, row4=not theme.get('contestants') and len(theme.get('families', [])) < 2)
-        done.append('family colours from names')
-    if theme.get('texts'): patch_texts(rom, orig, data('texts')); done.append('%d texts' % len(data('texts')))
-    if theme.get('family_names'): patch_names(rom, theme['family_names']); done.append('family names')
+        done.append('couleurs des familles tirées des noms')
+    if theme.get('texts'): patch_texts(rom, orig, data('texts')); done.append('%d textes' % len(data('texts')))
+    if theme.get('family_names'): patch_names(rom, theme['family_names']); done.append('noms des familles')
     if theme.get('palettes'): patch_palettes(rom, data('palettes')); done.append('palettes')
-    if theme.get('sign'): patch_sign(rom, load_grid(inside(theme['sign']), 'sign')); done.append('sign')
-    if theme.get('logo'): done.append('logo (tolerance %d px, %d/%d tiles)' % patch_logo(rom, load_grid(inside(theme['logo']), 'logo')))
+    if theme.get('sign'): patch_sign(rom, load_grid(inside(theme['sign']), 'sign')); done.append('enseigne')
+    if theme.get('logo'): done.append('logo (tolérance %d px, %d/%d tuiles)' % patch_logo(rom, load_grid(inside(theme['logo']), 'logo')))
     if theme.get('music'): done += patch_music(rom, orig, theme['music'], theme_dir)
     for name, f in theme.get('screens', {}).items():
-        n = patch_screen(rom, orig, name, inside(f)); done.append('%s screen: %d cells redrawn' % (name, n))
+        n = patch_screen(rom, orig, name, inside(f)); done.append('décor %s : %d cases redessinées' % (name, n))
     for name, f in theme.get('tiles', {}).items():
-        n = (patch_tileset if name in TILESETS else patch_packed)(rom, orig, name, inside(f)); done.append('%s: %d tiles redrawn' % (name, n))
+        n = (patch_tileset if name in TILESETS else patch_packed)(rom, orig, name, inside(f)); done.append('%s : %d tuiles redessinées' % (name, n))
     if theme.get('instruments'): patch_instruments(rom, data('instruments')); done.append('instruments')
-    if theme.get('sounds'): done.append('%d sounds re-encoded' % patch_sounds(rom, orig, theme['sounds'], theme_dir))
+    if theme.get('sounds'): done.append('%d sons réencodés' % patch_sounds(rom, orig, theme['sounds'], theme_dir))
     if theme.get('contestants'):
-        patch_contestants(rom, [inside(f) for f in theme['contestants']]); done.append('%d contestant picture(s)' % len(theme['contestants']))
+        patch_contestants(rom, [inside(f) for f in theme['contestants']]); done.append('%d image(s) de candidat' % len(theme['contestants']))
     if theme.get('families'):
         try: patch_families(rom, orig, [[inside(f) for f in family] for family in theme['families']])
-        except AssertionError as e: sys.exit('%s: families: %s' % (theme_dir, e))
-        done.append('%d famil%s of the theme' % (len(theme['families']), 'y' if len(theme['families']) == 1 else 'ies'))
+        except AssertionError as e: sys.exit('%s : families : %s' % (theme_dir, e))
+        done.append('%d famille(s) du thème' % len(theme['families']))
     rom = F.fix_checksum(rom)
     logo_stream(rom)                                     # self-check: the independent readers must still parse everything
     for s, _ in M.songs(rom): M.parse_song(rom, s)
@@ -1500,7 +1522,7 @@ def extract(rom_path, theme_dir):
     dump('theme.json', {'name': os.path.basename(os.path.normpath(theme_dir)), 'questions': 'questions.json', 'texts': 'texts.json',
                         'settings': dict({'answer_seconds': orig[TIMER_SITES[0]] - 1}, **{k: True for k in OPTIONS}), 'family_names': extract_names(orig), 'palettes': 'palettes.json', 'screens': {name: 'screens/%s.png' % name for name in SCREENS},
                         'tiles': sheets, 'music': music, 'instruments': 'instruments.json', 'sounds': sounds})
-    print('extracted to %s: 2 question series, %d texts, %d songs, %d screens, %d tile sheets, palettes' % (theme_dir, len(find_texts(orig)), len(music), len(SCREENS), len(sheets)))
+    print('extrait dans %s : 2 séries de questions, %d textes, %d morceaux, %d décors, %d planches, palettes' % (theme_dir, len(find_texts(orig)), len(music), len(SCREENS), len(sheets)))
 
 def selftest(rom_path):
     """extract, rebuild, and require the same content back"""
@@ -1528,7 +1550,7 @@ def selftest(rom_path):
             assert [sorted(x) for x in ta[0]] == [sorted(x) for x in tb[0]] and ta[1] == tb[1]
             assert pa['voices'] == pb['voices'] and pa['tempo'] == pb['tempo']
         changed = sum(x != y for x, y in zip(a, b))
-        print('self-test ok: same questions, texts, music, sounds, screens, tiles and colours after a round trip (%d bytes differ in layout)' % changed)
+        print('selftest correct : mêmes questions, textes, musiques, sons, décors, planches et couleurs après l\'aller-retour (%d octets placés autrement)' % changed)
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''

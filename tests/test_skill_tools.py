@@ -25,7 +25,7 @@ def test_similar_ignores_common_english_words(tmp_path):
 
 
 def test_similar_needs_the_extracted_game(tmp_path):
-    with pytest.raises(SystemExit, match="extract the game first"):
+    with pytest.raises(SystemExit, match="extrayez d'abord le jeu"):
         G.similar(["DRINK", "HOT"], str(tmp_path / "missing.json"))
 
 
