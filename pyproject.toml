@@ -1,6 +1,6 @@
 [project]
 name = "family-fraud"
-version = "0.3.0"
+version = "0.4.0"
 description = "Générateur qui transforme une copie de Family Feud (SNES, 1993) en version personnalisée"
 license = "MIT"
 requires-python = ">=3.12"
